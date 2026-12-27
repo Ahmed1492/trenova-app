@@ -1,0 +1,64 @@
+{
+  "newCollections": {
+    "outerwear": "Outerwear",
+    "kitchen": "Kitchen",
+    "fitness": "Fitness",
+    "stationery": "Stationery",
+    "travel": "Travel",
+    "kids": "Kids",
+    "pets": "Pets"
+  },
+  "products": [
+    { "slug": "harbor-denim-jacket", "name": "Harbor Denim Jacket", "category": "outerwear", "price": 79, "salePercent": 0, "stock": 26, "cost": 32,
+      "description": "A classic indigo denim jacket in sturdy 12 oz cotton. Four pockets, metal buttons and a relaxed fit that layers easily over a tee or a hoodie. Softens and fades with every wear." },
+    { "slug": "summit-puffer-jacket", "name": "Summit Puffer Jacket", "category": "outerwear", "price": 139, "salePercent": 20, "stock": 14, "cost": 58,
+      "description": "A warm, lightweight puffer in a soft sand colour. Recycled insulation, a high stand collar and deep hand-warmer pockets keep the cold out without the bulk. Water-repellent outer shell." },
+    { "slug": "grove-zip-hoodie", "name": "Grove Zip Hoodie", "category": "outerwear", "price": 49, "salePercent": 0, "stock": 40, "cost": 19,
+      "description": "A heather grey zip hoodie in brushed cotton fleece. Full-length zip, lined hood with drawcords and ribbed cuffs. The easy layer you will reach for every day." },
+
+    { "slug": "brew-pour-over-set", "name": "Brew Pour-Over Coffee Set", "category": "kitchen", "price": 42, "salePercent": 0, "stock": 30, "cost": 16,
+      "description": "Everything for a clean, bright cup: a ceramic dripper and a heat-resistant glass carafe that holds up to 600 ml. Brew slowly, pour straight from the carafe." },
+    { "slug": "oak-cutting-board-set", "name": "Oak Cutting Board Set", "category": "kitchen", "price": 38, "salePercent": 0, "stock": 22, "cost": 14,
+      "description": "Two solid wood boards with carry handles, one for prep and one for serving. Oiled by hand and kind to your knives. Wash by hand and re-oil now and then." },
+    { "slug": "sunny-mug-pair", "name": "Sunny Mug Pair", "category": "kitchen", "price": 24, "salePercent": 15, "stock": 45, "cost": 9,
+      "description": "Two stoneware mugs in warm mustard and terracotta glazes. 300 ml each, with a soft matte finish. Dishwasher and microwave safe." },
+
+    { "slug": "flow-yoga-mat", "name": "Flow Yoga Mat", "category": "fitness", "price": 36, "salePercent": 0, "stock": 35, "cost": 13,
+      "description": "A 6 mm non-slip mat in soft lilac. Grippy on both sides, cushioned for your knees and light enough to carry to class. Comes with a carry strap." },
+    { "slug": "hex-dumbbell-pair", "name": "Hex Dumbbell Pair 5 kg", "category": "fitness", "price": 45, "salePercent": 0, "stock": 20, "cost": 20,
+      "description": "Two 5 kg rubber-coated hex dumbbells. The six-sided heads stop them rolling away, and the knurled handles give a secure grip for home workouts." },
+    { "slug": "pulse-resistance-bands", "name": "Pulse Resistance Band Set", "category": "fitness", "price": 19, "salePercent": 0, "stock": 60, "cost": 6,
+      "description": "Three fabric loop bands in light, medium and heavy resistance. They stay put without rolling, for glute, leg and mobility work at home or on the go." },
+
+    { "slug": "margin-leather-notebook", "name": "Margin Leather Notebook", "category": "stationery", "price": 28, "salePercent": 0, "stock": 38, "cost": 10,
+      "description": "A refillable A5 notebook with a brown leather cover and elastic closure. 192 pages of 100 gsm dotted paper that takes fountain pen ink without bleeding." },
+    { "slug": "inkwell-fountain-pen", "name": "Inkwell Fountain Pen", "category": "stationery", "price": 32, "salePercent": 10, "stock": 25, "cost": 12,
+      "description": "A balanced metal fountain pen with a smooth medium steel nib and gold-tone trim. Fills from a converter or standard cartridges. Comes in a gift box." },
+    { "slug": "weekly-desk-planner", "name": "Weekly Desk Planner", "category": "stationery", "price": 18, "salePercent": 0, "stock": 50, "cost": 6,
+      "description": "An undated weekly planner that lies flat on your desk. Space for priorities, a week-at-a-glance grid and notes, on thick paper that does not show through." },
+
+    { "slug": "voyager-carry-on", "name": "Voyager Carry-On Suitcase", "category": "travel", "price": 119, "salePercent": 0, "stock": 12, "cost": 52,
+      "description": "A cabin-size hard-shell suitcase with smooth spinner wheels and a telescopic handle. Compression straps and a zipped divider keep your packing neat." },
+    { "slug": "nomad-passport-cover", "name": "Nomad Passport Cover", "category": "travel", "price": 22, "salePercent": 0, "stock": 40, "cost": 7,
+      "description": "A slim passport cover in soft grey leather with slots for boarding passes and cards. Protects your passport and keeps travel documents together." },
+    { "slug": "cloud-neck-pillow", "name": "Cloud Neck Pillow", "category": "travel", "price": 21, "salePercent": 0, "stock": 34, "cost": 7,
+      "description": "A memory-foam travel pillow that supports your neck on long flights and train rides. Clips to your bag and has a washable cover." },
+
+    { "slug": "bramble-teddy-bear", "name": "Bramble Teddy Bear", "category": "kids", "price": 26, "salePercent": 0, "stock": 30, "cost": 9,
+      "description": "A soft, cuddly brown bear with a red bow tie. Made from plush, child-safe materials with stitched eyes. Suitable from birth." },
+    { "slug": "wooden-block-set", "name": "Wooden Building Block Set", "category": "kids", "price": 34, "salePercent": 15, "stock": 24, "cost": 12,
+      "description": "Forty smooth wooden blocks in bright, non-toxic colours and playful shapes. Builds fine motor skills and imagination. Ages 18 months and up." },
+    { "slug": "little-steps-sneakers", "name": "Little Steps Canvas Sneakers", "category": "kids", "price": 29, "salePercent": 0, "stock": 28, "cost": 10,
+      "description": "Soft navy canvas sneakers for first steps, with a flexible sole and easy hook-and-loop strap. Light, breathable and machine washable." },
+
+    { "slug": "nest-pet-bed", "name": "Nest Pet Bed", "category": "pets", "price": 55, "salePercent": 0, "stock": 16, "cost": 22,
+      "description": "A round, raised-edge bed for dogs and cats up to 15 kg. The soft bolster supports heads and necks, and the cover comes off for washing." },
+    { "slug": "trail-leather-collar", "name": "Trail Leather Dog Collar", "category": "pets", "price": 24, "salePercent": 0, "stock": 36, "cost": 8,
+      "description": "A durable brown leather collar with a solid brass buckle and D-ring for tags and leads. Softens with wear. Available for medium dogs." },
+    { "slug": "slate-pet-bowl", "name": "Slate Ceramic Pet Bowl", "category": "pets", "price": 16, "salePercent": 0, "stock": 50, "cost": 5,
+      "description": "A heavy ceramic bowl in slate blue that will not slide or tip. Glazed inside for easy cleaning and safe in the dishwasher." }
+  ],
+  "collectionRenames": {},
+  "saleCollection": "category1",
+  "productTextFixes": []
+}

@@ -2,6 +2,7 @@
 import { useCartStore } from "@/hooks/userCartStore";
 import { useWixClient } from "@/hooks/useWixClient";
 import { useState } from "react";
+import Icon from "@/components/Icon";
 
 export default function AddProduct({ productId, variantId, stockNumber }) {
   const wixClient = useWixClient();
@@ -11,83 +12,74 @@ export default function AddProduct({ productId, variantId, stockNumber }) {
   const [quantity, setQuantity] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [added, setAdded] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   if (stockNumber < 1) {
     return (
-      <div className="flex items-center gap-2 bg-red-50 border border-red-100 rounded-2xl px-4 py-3">
-        <span className="text-red-400 text-lg">⚠️</span>
-        <p className="text-red-500 font-medium text-sm">Out of Stock</p>
-      </div>
+      <p className="min-h-[52px] flex items-center px-4 rounded-xl bg-[#F5F2F5] font-semibold text-[#57505A]">
+        Out of stock
+      </p>
     );
   }
 
   const handleAddToCart = async () => {
     setIsLoading(true);
+    setFailed(false);
     try {
       await addItem(wixClient, productId, variantId, quantity, isLoggedIn);
       setAdded(true);
       setTimeout(() => setAdded(false), 2000);
     } catch (err) {
       console.error(err);
+      setFailed(true);
     } finally {
       setIsLoading(false);
     }
   };
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-gray-700 text-sm">Quantity</h3>
-        <span className="text-xs text-orange-500 font-medium bg-orange-50 px-2 py-1 rounded-full">
-          {stockNumber} left in stock
-        </span>
-      </div>
+  const stepper =
+    "w-11 h-[50px] flex items-center justify-center text-[#17131A] disabled:text-[#C9C2CA] transition-colors";
 
-      <div className="flex items-center gap-4">
-        {/* Counter */}
-        <div className="flex items-center border border-gray-200 rounded-xl overflow-hidden select-none">
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center rounded-xl border border-[#D8D1D9] bg-white select-none" role="group" aria-label="Quantity">
           <button
+            type="button"
             onClick={() => setQuantity((p) => Math.max(1, p - 1))}
-            className="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-50 transition text-lg font-medium"
+            disabled={quantity <= 1}
+            aria-label="Decrease quantity"
+            className={stepper}
           >
-            −
+            <Icon name="minus" size={16} />
           </button>
-          <span className="w-10 text-center text-sm font-semibold text-gray-800">
-            {quantity}
-          </span>
+          <span className="w-8 text-center font-semibold" aria-live="polite">{quantity}</span>
           <button
+            type="button"
             onClick={() => setQuantity((p) => Math.min(stockNumber, p + 1))}
             disabled={quantity >= stockNumber}
-            className="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-50 disabled:text-gray-300 transition text-lg font-medium"
+            aria-label="Increase quantity"
+            className={stepper}
           >
-            +
+            <Icon name="plus" size={16} />
           </button>
         </div>
 
-        {/* Add to cart */}
         <button
+          type="button"
           onClick={handleAddToCart}
           disabled={isLoading}
-          className={`flex-1 py-3 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2 ${
-            added
-              ? "bg-green-500 text-white"
-              : isLoading
-              ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-              : "bg-[#D02E64] hover:bg-[#b02555] active:scale-[0.98] text-white"
-          }`}
+          className="flex-1 min-w-[200px] min-h-[52px] rounded-xl bg-[#D02E64] hover:bg-[#B8234F] text-white font-semibold transition-colors disabled:opacity-70 flex items-center justify-center gap-2"
         >
-          {isLoading ? (
-            <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-            </svg>
-          ) : added ? (
-            "✓ Added to Cart"
-          ) : (
-            "Add to Cart"
-          )}
+          {isLoading ? "Adding…" : added ? <>Added to cart <Icon name="check" size={18} /></> : "Add to cart"}
         </button>
       </div>
+      {stockNumber <= 5 && (
+        <p className="mt-3 text-[15px] font-semibold text-[#B8234F]">Only {stockNumber} left in stock</p>
+      )}
+      {failed && (
+        <p className="mt-3 text-[15px] text-[#B42318]" role="alert">Could not add to cart. Please try again.</p>
+      )}
     </div>
   );
 }

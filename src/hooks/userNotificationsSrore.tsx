@@ -2,6 +2,8 @@ import { create } from "zustand";
 
 type Notification = {
   id: string;
+  productId?: string;
+  slug?: string;
   productName: string;
   productImage: string;
   message: string;
@@ -28,8 +30,10 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     // Already loaded — don't re-read localStorage unnecessarily
     if (get().notifications.length > 0) return;
 
-    const stored = localStorage.getItem("notifications");
-    const parsed: Notification[] = stored ? JSON.parse(stored) : [];
+    let parsed: Notification[] = [];
+    try {
+      parsed = JSON.parse(localStorage.getItem("notifications") || "[]");
+    } catch {}
     set({ notifications: parsed, counter: parsed.length, isLoading: false });
   },
 

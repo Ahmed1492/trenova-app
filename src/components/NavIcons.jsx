@@ -6,7 +6,9 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import ShoppingProductList from "@/components/ShoppingProductList";
 import Notifications from "@/components/Notifications";
 import { useWixClient } from "@/hooks/useWixClient";
+import Icon from "@/components/Icon";
 import Cookies from "js-cookie";
+import { SESSION_COOKIE } from "@/lib/sessionCookie";
 import { useCartStore } from "@/hooks/userCartStore";
 import { useNotificationStore } from "../hooks/userNotificationsSrore";
 
@@ -50,29 +52,42 @@ export default function NavIcons() {
   };
 
   const handleLogOut = async () => {
-    Cookies.remove("refreshToken");
+    Cookies.remove(SESSION_COOKIE);
     setIsLoading(true);
     setIsLoggedIn(false);
     try {
-      await wixClient.auth.logout();
+      await wixClient.auth.logout(window.location.origin);
     } catch (error) {
       console.log(error);
-    } finally {
-      setIsLoading(false);
-      setIsProfileOpen(false);
-      router.push("/login");
     }
+    try {
+      // Start a fresh visitor session and keep it, so a guest cart works after logout
+      const tokens = await wixClient.auth.generateVisitorTokens();
+      wixClient.auth.setTokens(tokens);
+      Cookies.set(SESSION_COOKIE, JSON.stringify(tokens.refreshToken), { expires: 30 });
+    } catch (error) {
+      console.log(error);
+    }
+    clearNotifications(); // they belong to the account that just signed out
+    await getCart(wixClient);
+    setIsLoading(false);
+    setIsProfileOpen(false);
+    router.push("/login");
+    router.refresh();
   };
 
   const { getNotifications, markAllSeen } = useNotificationStore();
   const { getCart, counter, cart } = useCartStore();
   const { counter: notCounter, clearNotifications } = useNotificationStore();
 
+  // Load saved notifications so the badge is right after a refresh
+  // (they were only read when the panel was opened).
+  useEffect(() => {
+    if (isLoggedIn) getNotifications();
+  }, [isLoggedIn, getNotifications]);
+
   const delteNotifications = () => {
-    if (localStorage.getItem("notifications")) {
-      localStorage.removeItem("notifications");
-      clearNotifications();
-    }
+    clearNotifications();
   };
 
   useEffect(() => { getCart(wixClient); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -96,18 +111,13 @@ export default function NavIcons() {
   }, [cart?.lineItems]);
 
   return (
-    <div className="flex items-center gap-6">
+    <div className="flex items-center gap-0.5 sm:gap-1">
 
       {/* Profile */}
-      <div className="relative min-w-9" ref={profileRef}>
-        <Image
-          className="cursor-pointer ms-[1rem] hover:opacity-75 transition"
-          src="/profile.png"
-          alt=""
-          width={22}
-          height={22}
-          onClick={handleProfile}
-        />
+      <div className="relative" ref={profileRef}>
+        <button type="button" aria-label="Account" aria-expanded={isProfileOpen} onClick={handleProfile} className="relative w-11 h-11 flex items-center justify-center text-[#17131A] hover:text-[#D02E64] transition-colors">
+          <Icon name="user" />
+        </button>
         {isProfileOpen && (
           <div className="absolute top-10 -right-2 z-30 w-56 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden">
             {isLoggedIn ? (
@@ -116,7 +126,7 @@ export default function NavIcons() {
                 <div className="px-4 py-3 bg-gradient-to-r from-[#D02E64] to-[#a0204a]">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                      👤
+                      <Icon name="user" size={18} />
                     </div>
                     <div className="min-w-0">
                       <p className="text-white text-xs font-semibold truncate">My Account</p>
@@ -133,15 +143,15 @@ export default function NavIcons() {
                       pathName === "/profile" ? "bg-pink-50 text-[#D02E64]" : "text-gray-700 hover:bg-gray-50"
                     }`}
                   >
-                    <Image src="/mprofile.svg" alt="" width={16} height={16} />
+                    <Icon name="user" size={17} />
                     Profile
                   </Link>
                   <Link
-                    href="/orders"
+                    href="/profile?tab=orders"
                     onClick={() => setIsProfileOpen(false)}
                     className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
                   >
-                    <Image src="/order.svg" alt="" width={16} height={16} />
+                    <Icon name="box" size={17} />
                     My Orders
                   </Link>
                   <div className="h-px bg-gray-100 my-1" />
@@ -149,7 +159,7 @@ export default function NavIcons() {
                     onClick={handleLogOut}
                     className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 transition w-full text-left"
                   >
-                    <Image src="/logout.svg" alt="" width={16} height={16} />
+                    <Icon name="logout" size={17} />
                     {isLoading ? "Signing out..." : "Sign Out"}
                   </button>
                 </div>
@@ -179,12 +189,11 @@ export default function NavIcons() {
 
       {/* Notifications */}
       <div className="relative" ref={notifRef}>
-        <Image
-          className="cursor-pointer min-w-[22px] hover:opacity-75 transition"
-          src="/notification.png"
-          alt=""
-          width={22}
-          height={22}
+        <button
+          type="button"
+          aria-label="Notifications"
+          aria-expanded={isNotificationsOpen}
+          className="relative w-11 h-11 flex items-center justify-center text-[#17131A] hover:text-[#D02E64] transition-colors"
           onClick={() => {
             setIsCartOpen(false);
             setIsProfileOpen(false);
@@ -192,15 +201,19 @@ export default function NavIcons() {
             setIsNotificationsOpen(opening);
             if (opening) markAllSeen();
           }}
-        />
-        <span className="absolute -top-2 left-3 bg-red-500 rounded-full w-5 h-5 flex items-center justify-center text-xs text-white font-bold">
-          {isLoggedIn ? notCounter : 0}
-        </span>
+        >
+          <Icon name="bell" />
+          {isLoggedIn && notCounter > 0 && (
+            <span className="absolute top-0.5 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D02E64] flex items-center justify-center text-[11px] text-white font-bold">
+              {notCounter}
+            </span>
+          )}
+        </button>
         {isNotificationsOpen && (
           <div className="flex flex-col max-h-[34rem] overflow-y-auto gap-2 shadow-xl bg-white min-w-max rounded-xl p-4 absolute top-9 -right-2 z-30 border border-gray-100">
             <div className="flex items-center justify-between gap-4 mb-1">
               <div className="flex items-center gap-2">
-                <Image src="/notification.svg" alt="" width={24} height={24} />
+                <Icon name="bell" size={20} />
                 <h2 className="text-lg font-semibold">Notifications</h2>
               </div>
               {notCounter !== 0 && (
@@ -220,18 +233,15 @@ export default function NavIcons() {
       </div>
 
       {/* Cart */}
-      <div className="relative min-w-9 z-50" ref={cartRef}>
-        <Image
-          className="cursor-pointer hover:opacity-75 transition"
-          src="/cart.png"
-          alt=""
-          width={22}
-          height={22}
-          onClick={handleCart}
-        />
-        <span className="absolute -top-2 left-3 bg-red-500 rounded-full w-5 h-5 flex items-center justify-center text-xs text-white font-bold">
-          {counter}
-        </span>
+      <div className="relative z-50" ref={cartRef}>
+        <button type="button" aria-label="Cart" aria-expanded={isCartOpen} onClick={handleCart} className="relative w-11 h-11 flex items-center justify-center text-[#17131A] hover:text-[#D02E64] transition-colors">
+          <Icon name="cart" />
+          {counter > 0 && (
+            <span className="absolute top-0.5 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D02E64] flex items-center justify-center text-[11px] text-white font-bold">
+              {counter}
+            </span>
+          )}
+        </button>
 
         {isCartOpen && (
           <div
@@ -241,7 +251,7 @@ export default function NavIcons() {
             {/* Cart Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
               <div className="flex items-center gap-2">
-                <Image src="/cart2.svg" alt="" width={22} height={22} />
+                <Icon name="cart" size={20} />
                 <h2 className="text-base font-semibold text-gray-800">Shopping Cart</h2>
                 {counter > 0 && (
                   <span className="text-xs bg-gray-100 text-gray-500 rounded-full px-2 py-0.5">{counter}</span>
@@ -249,9 +259,10 @@ export default function NavIcons() {
               </div>
               <button
                 onClick={() => setIsCartOpen(false)}
-                className="text-gray-400 hover:text-gray-600 transition text-lg leading-none"
+                aria-label="Close cart"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 hover:bg-gray-100 transition"
               >
-                ✕
+                <Icon name="x" size={16} />
               </button>
             </div>
 

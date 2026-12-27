@@ -1,17 +1,19 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import Icon from "@/components/Icon";
+import Logo from "@/components/Logo";
 
 const LINKS = [
-  { href: "/", label: "Home", icon: "🏠" },
-  { href: "/shop", label: "Shop", icon: "🛍️" },
-  { href: "/deals", label: "Deals", icon: "🔥" },
-  { href: "/about", label: "About", icon: "ℹ️" },
-  { href: "/contact", label: "Contact", icon: "📬" },
+  { href: "/", label: "Home" },
+  { href: "/shop", label: "Shop" },
+  { href: "/deals", label: "Deals" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
 ];
 
+// Phone menu: a drawer from the right with the main links
 export default function Menu() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
@@ -28,70 +30,61 @@ export default function Menu() {
   return (
     <div className="md:hidden">
       <button
+        type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="p-1.5 rounded-lg hover:bg-gray-100 transition"
-        aria-label="Toggle menu"
+        aria-label="Open menu"
+        aria-expanded={isOpen}
+        className="w-10 h-10 rounded-[10px] flex items-center justify-center text-[#17131A] hover:bg-white transition"
       >
-        <Image src="/menu.png" width={22} height={22} alt="" />
+        <Icon name="menu" size={22} />
       </button>
 
-      {/* Overlay */}
       {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/40 z-40 backdrop-blur-sm"
-          onClick={() => setIsOpen(false)}
-        />
+        <div className="fixed inset-0 bg-[#17131A]/40 z-40" onClick={() => setIsOpen(false)} aria-hidden="true" />
       )}
 
-      {/* Drawer */}
       <div
-        className={`fixed top-0 right-0 h-full w-72 bg-white z-50 shadow-2xl transform transition-transform duration-300 ${
-          isOpen ? "translate-x-0" : "translate-x-full"
+        className={`fixed top-0 right-0 h-full w-72 bg-[#F5F3F4] z-50 shadow-2xl transform transition-transform duration-300 flex flex-col ${
+          isOpen ? "translate-x-0" : "translate-x-full invisible"
         }`}
       >
-        {/* Drawer Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
-          <Link href="/" className="text-lg font-bold flex items-center gap-2">
-            <Image src="/logo.png" alt="" width={20} height={20} />
-            <span className="text-[#D02E64]">Tren<span className="text-gray-900">ova</span></span>
-          </Link>
+        <div className="flex items-center justify-between px-5 h-[72px] border-b border-[#E6E1E6]">
+          <Logo />
           <button
+            type="button"
             onClick={() => setIsOpen(false)}
-            className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 transition"
+            aria-label="Close menu"
+            className="w-9 h-9 rounded-[10px] bg-white flex items-center justify-center text-[#17131A] hover:bg-[#ECE8EC] transition"
           >
-            ✕
+            <Icon name="x" size={16} />
           </button>
         </div>
 
-        {/* Links */}
-        <nav className="px-4 py-4 flex flex-col gap-1">
-          {LINKS.map(({ href, label, icon }) => {
-            const isActive = pathname === href;
+        <nav aria-label="Main" className="p-4 flex flex-col gap-1">
+          {LINKS.map(({ href, label }) => {
+            const isActive = pathname === href || (href === "/shop" && /^\/(list|product)(\/|$)/.test(pathname));
             return (
               <Link
                 key={href}
                 href={href}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition ${
-                  isActive
-                    ? "bg-pink-50 text-[#D02E64]"
-                    : "text-gray-700 hover:bg-gray-50"
+                aria-current={isActive ? "page" : undefined}
+                className={`flex items-center justify-between px-4 min-h-[48px] rounded-xl text-[15px] font-semibold transition ${
+                  isActive ? "bg-[#D02E64] text-white" : "text-[#17131A] hover:bg-white"
                 }`}
               >
-                <span className="text-base">{icon}</span>
                 {label}
-                {isActive && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[#D02E64]" />}
+                <Icon name="arrow" size={16} />
               </Link>
             );
           })}
         </nav>
 
-        {/* Bottom */}
-        <div className="absolute bottom-0 left-0 right-0 px-6 py-6 border-t border-gray-100">
+        <div className="mt-auto p-5 border-t border-[#E6E1E6]">
           <Link
             href="/shop"
-            className="block w-full text-center py-3 bg-[#D02E64] text-white rounded-xl text-sm font-semibold hover:bg-[#b02555] transition"
+            className="flex items-center justify-center w-full min-h-[48px] bg-[#D02E64] text-white rounded-xl text-[15px] font-semibold hover:bg-[#B8234F] transition"
           >
-            Shop Now
+            Shop now
           </Link>
         </div>
       </div>

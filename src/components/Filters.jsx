@@ -1,17 +1,13 @@
 "use client";
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 
 const TYPES = ["physical", "digital"];
 const SORT_OPTIONS = [
   { label: "Price: Low to High", value: "asc price" },
   { label: "Price: High to Low", value: "desc price" },
-  { label: "Newest", value: "asc lastUpdated" },
-  { label: "Oldest", value: "desc lastUpdated" },
-];
-const CATEGORIES = [
-  "all-products", "accessories", "featured",
-  "home", "sales", "shose", "tshirts",
+  { label: "Newest", value: "desc numericId" },
+  { label: "Oldest", value: "asc numericId" },
 ];
 
 export default function Filters() {
@@ -25,6 +21,15 @@ export default function Filters() {
   const maxTimer = useRef(null);
 
   const [openMenu, setOpenMenu] = useState(null); // "type" | "cat" | "sort" | null
+  const [categories, setCategories] = useState([{ slug: "all-products", name: "All Products" }]);
+
+  // Categories come from the store, so every one listed exists
+  useEffect(() => {
+    fetch("/api/categories")
+      .then((r) => r.json())
+      .then((data) => data.items?.length && setCategories(data.items))
+      .catch(() => {});
+  }, []);
   const [selectedType, setSelectedType] = useState(searchParams.get("Type") || "");
   const [selectedCat, setSelectedCat] = useState(searchParams.get("cat") || "all-products");
   const [selectedSort, setSelectedSort] = useState(searchParams.get("SortBy") || "");
@@ -114,17 +119,21 @@ export default function Filters() {
 
           {/* Category dropdown */}
           <Dropdown
-            label={selectedCat === "all-products" ? "Category" : selectedCat}
+            label={
+              selectedCat === "all-products"
+                ? "Category"
+                : categories.find((c) => c.slug === selectedCat)?.name || selectedCat
+            }
             isOpen={openMenu === "cat"}
             onToggle={() => setOpenMenu(openMenu === "cat" ? null : "cat")}
             onClose={() => setOpenMenu(null)}
           >
-            {CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <DropItem
-                key={c}
-                label={c.replace(/-/g, " ")}
-                active={selectedCat === c}
-                onClick={() => handleCat(c)}
+                key={c.slug}
+                label={c.name.replace(/-/g, " ")}
+                active={selectedCat === c.slug}
+                onClick={() => handleCat(c.slug)}
               />
             ))}
           </Dropdown>

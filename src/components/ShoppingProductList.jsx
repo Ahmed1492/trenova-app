@@ -1,30 +1,26 @@
 "use client";
+import Icon from "@/components/Icon";
 
 import { useCartStore } from "@/hooks/userCartStore";
 import { useWixClient } from "@/hooks/useWixClient";
 import { media as wixMedia } from "@wix/sdk";
 import Image from "next/image";
-import React, { useEffect } from "react";
+import React from "react";
 
 export default function ShoppingProductList() {
   const wixClient = useWixClient();
-  const { isLoading, cart, removeItem, moveGuestCartToUser } = useCartStore();
-
-  useEffect(() => {
-    moveGuestCartToUser(wixClient);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const { isLoading, cart, removeItem } = useCartStore();
 
   if (isLoading) {
     return (
       <div className="flex flex-col gap-4 animate-pulse px-1">
         {[...Array(2)].map((_, i) => (
           <div key={i} className="flex gap-3 items-center">
-            <div className="w-14 h-16 bg-gray-100 rounded-xl flex-shrink-0" />
+            <div className="w-14 h-16 bg-[#F2EFF2] rounded-xl flex-shrink-0" />
             <div className="flex-1 flex flex-col gap-2">
-              <div className="h-3 bg-gray-100 rounded w-3/4" />
-              <div className="h-3 bg-gray-100 rounded w-1/2" />
-              <div className="h-3 bg-gray-100 rounded w-1/3" />
+              <div className="h-3 bg-[#F2EFF2] rounded w-3/4" />
+              <div className="h-3 bg-[#F2EFF2] rounded w-1/2" />
+              <div className="h-3 bg-[#F2EFF2] rounded w-1/3" />
             </div>
           </div>
         ))}
@@ -35,13 +31,7 @@ export default function ShoppingProductList() {
   if (!cart?.lineItems?.length) {
     return (
       <div className="flex flex-col items-center gap-3 py-6 text-gray-400">
-        <Image
-          src="/cart2.svg"
-          alt=""
-          width={40}
-          height={40}
-          className="opacity-30"
-        />
+        <Icon name="cart" size={34} />
         <p className="text-sm">Your cart is empty</p>
       </div>
     );

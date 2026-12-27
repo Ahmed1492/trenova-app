@@ -32,6 +32,7 @@ const OrderSchema = new Schema(
         quantity: Number,
         img: String,
         itemType: String,
+        slug: String,
       },
     ],
   },

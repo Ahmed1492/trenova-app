@@ -1,137 +1,147 @@
 import Image from "next/image";
+import ContactForm from "@/components/ContactForm";
+import Icon from "@/components/Icon";
+import { PAGE, TILE } from "@/components/ui";
 
-const CONTACT_INFO = [
-  { icon: "📧", label: "Email", value: "support@trenova.com", sub: "We reply within 24 hours" },
-  { icon: "📞", label: "Phone", value: "+123 456 7890", sub: "Mon–Fri, 9am–6pm" },
-  { icon: "📍", label: "Address", value: "Cairo, Egypt", sub: "Visit our showroom" },
-];
+export const metadata = { title: "Contact | Trenova" };
+
+const PHOTO =
+  "https://images.pexels.com/photos/3965545/pexels-photo-3965545.jpeg?auto=compress&cs=tinysrgb&w=1400";
 
 const FAQS = [
-  { q: "How long does shipping take?", a: "Standard shipping takes 3–7 business days. Express options are available at checkout." },
-  { q: "Can I return an item?", a: "Yes, we offer free returns within 30 days of purchase for all unused items." },
-  { q: "How do I track my order?", a: "Once your order ships, you'll receive a tracking link via email." },
-  { q: "Do you ship internationally?", a: "Yes! We ship to over 50 countries worldwide." },
+  {
+    q: "How long does shipping take?",
+    a: "Standard shipping takes 3–7 business days. Express options are available at checkout.",
+  },
+  {
+    q: "Can I return an item?",
+    a: "Yes, we offer free returns within 30 days of purchase for all unused items.",
+  },
+  {
+    q: "How do I track my order?",
+    a: "Once your order ships, you'll receive a tracking link via email.",
+  },
+  {
+    q: "Do you ship internationally?",
+    a: "Yes! We ship to over 50 countries worldwide.",
+  },
 ];
 
+// Studio layout: photo and contact tiles on the left, the form in a white tile on the right
 export default function ContactPage() {
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Hero */}
-      <div className="bg-gradient-to-r from-[#D02E64] to-[#7c1d3f] py-16 px-[10%]">
-        <p className="text-pink-200 text-sm font-medium mb-2 uppercase tracking-widest">Get in Touch</p>
-        <h1 className="text-4xl font-bold text-white mb-3">Contact Us</h1>
-        <p className="text-pink-100 text-sm max-w-md">
-          Have a question or need help? We&apos;re here for you. Reach out and we&apos;ll get back to you as soon as possible.
+    <main className={`${PAGE} pt-10 pb-24`}>
+      <header className="max-w-[620px]">
+        <h1 className="text-[36px] sm:text-[44px] font-semibold leading-none">
+          Contact us
+        </h1>
+        <p className="mt-4 text-[17px] leading-relaxed text-[#57505A]">
+          Have a question or need help? Send us a message and we&apos;ll get
+          back to you as soon as possible.
         </p>
+      </header>
+
+      <div className="mt-8 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-3 sm:gap-3.5">
+        <div className="grid grid-cols-2 grid-rows-[1fr_auto] gap-3 sm:gap-3.5">
+          <div className="col-span-2 relative min-h-[260px] sm:min-h-[320px] rounded-[20px] overflow-hidden bg-[#E9EAEE]">
+            <Image
+              src={PHOTO}
+              alt="Bright clothing store with a rail of clothes and plants"
+              fill
+              sizes="(max-width: 1024px) 100vw, 600px"
+              className="object-cover"
+            />
+            <span className="absolute left-4 bottom-4 rounded-[10px] bg-white px-3.5 py-2 text-sm font-semibold">
+              Our showroom in Cairo
+            </span>
+          </div>
+
+          <a
+            href="mailto:ttesttt@gmail.com"
+            className="group col-span-2 sm:col-span-1 rounded-[20px] bg-[#D02E64] text-white p-6 flex flex-col justify-between gap-8 min-h-[180px] hover:bg-[#B8234F] transition-colors"
+          >
+            <span className="flex items-center justify-between">
+              <span className="text-[13px] font-semibold tracking-[0.06em] uppercase">
+                Email us
+              </span>
+              <Icon name="mail" size={22} />
+            </span>
+            <span>
+              <span className="block text-[20px] font-semibold tracking-[-0.03em] underline-offset-4 group-hover:underline break-all">
+                ahmed.m.14.092@gmail.com
+              </span>
+              <span className="mt-1 block text-[14px] text-white/80">
+                We reply within 24 hours
+              </span>
+            </span>
+          </a>
+
+          <div className="col-span-2 sm:col-span-1 rounded-[20px] bg-[#FFD9E5] p-6 flex flex-col justify-between gap-8 min-h-[180px]">
+            <span className="flex items-center justify-between">
+              <span className="text-[13px] font-semibold tracking-[0.06em] uppercase">
+                Visit us
+              </span>
+              <Icon name="pin" size={22} />
+            </span>
+            <span>
+              <span className="block text-[20px] font-semibold tracking-[-0.03em]">
+                Cairo, Egypt
+              </span>
+              <span className="mt-1 block text-[14px] text-[#57505A]">
+                Mon–Fri, 9am–6pm
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <section aria-labelledby="form-title" className={`${TILE} p-6 sm:p-9`}>
+          <h2
+            id="form-title"
+            className="text-[24px] sm:text-[28px] font-semibold leading-tight"
+          >
+            Send a message
+          </h2>
+          <p className="mt-2 mb-7 text-[15px] text-[#57505A]">
+            Fill in the form and choose a subject so we can help faster.
+          </p>
+          <ContactForm />
+        </section>
       </div>
 
-      <div className="px-[10%] py-14">
-        <div className="flex flex-col lg:flex-row gap-10">
-          {/* LEFT — Form */}
-          <div className="flex-1">
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8">
-              <h2 className="text-xl font-bold text-gray-800 mb-6">Send us a message</h2>
-              <form className="flex flex-col gap-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-sm font-medium text-gray-600">First Name</label>
-                    <input
-                      type="text"
-                      placeholder="John"
-                      className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#D02E64] focus:ring-1 focus:ring-[#D02E64] transition"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-sm font-medium text-gray-600">Last Name</label>
-                    <input
-                      type="text"
-                      placeholder="Doe"
-                      className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#D02E64] focus:ring-1 focus:ring-[#D02E64] transition"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-gray-600">Email</label>
-                  <input
-                    type="email"
-                    placeholder="john@example.com"
-                    className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#D02E64] focus:ring-1 focus:ring-[#D02E64] transition"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-gray-600">Subject</label>
-                  <select className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#D02E64] focus:ring-1 focus:ring-[#D02E64] transition bg-white text-gray-600">
-                    <option>Order Issue</option>
-                    <option>Return & Refund</option>
-                    <option>Product Question</option>
-                    <option>Shipping</option>
-                    <option>Other</option>
-                  </select>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-gray-600">Message</label>
-                  <textarea
-                    rows={5}
-                    placeholder="Tell us how we can help..."
-                    className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#D02E64] focus:ring-1 focus:ring-[#D02E64] transition resize-none"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-3 bg-[#D02E64] text-white rounded-xl font-semibold text-sm hover:bg-[#b02555] active:scale-[0.99] transition"
+      <section className="pt-16 lg:pt-20 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-10 gap-y-6 items-start">
+        <div>
+          <h2 className="text-[26px] sm:text-[32px] font-semibold leading-tight">
+            Frequently asked questions
+          </h2>
+          <p className="mt-3 text-[15px] text-[#57505A]">
+            Can&apos;t find your answer? Email us and we&apos;ll help.
+          </p>
+        </div>
+        <div className={`${TILE} px-6 sm:px-8 py-2`}>
+          {FAQS.map((f, i) => (
+            <details
+              key={f.q}
+              open={i === 0}
+              className={`group ${i ? "border-t border-[#ECE8EC]" : ""}`}
+            >
+              <summary className="flex items-center justify-between gap-4 min-h-[64px] py-3 cursor-pointer list-none text-[16px] font-semibold [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <span
+                  aria-hidden="true"
+                  className="w-8 h-8 flex-shrink-0 rounded-[9px] bg-[#FFE4EC] text-[#D02E64] flex items-center justify-center"
                 >
-                  Send Message
-                </button>
-              </form>
-            </div>
-          </div>
-
-          {/* RIGHT — Info + FAQ */}
-          <div className="w-full lg:w-80 flex flex-col gap-5">
-            {/* Contact Info Cards */}
-            {CONTACT_INFO.map((info) => (
-              <div key={info.label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex items-start gap-4 hover:border-[#D02E64] transition">
-                <span className="text-2xl">{info.icon}</span>
-                <div>
-                  <p className="text-xs text-gray-400 uppercase tracking-wide font-medium">{info.label}</p>
-                  <p className="text-sm font-semibold text-gray-800 mt-0.5">{info.value}</p>
-                  <p className="text-xs text-gray-400 mt-0.5">{info.sub}</p>
-                </div>
-              </div>
-            ))}
-
-            {/* Social */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <p className="text-sm font-semibold text-gray-700 mb-3">Follow Us</p>
-              <div className="flex gap-3">
-                {["/facebook.png", "/instagram.png", "/x.png", "/youtube.png"].map((src) => (
-                  <div key={src} className="w-9 h-9 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center hover:border-[#D02E64] hover:bg-pink-50 transition cursor-pointer">
-                    <Image src={src} alt="" width={16} height={16} className="object-contain" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+                  <span className="flex transition-transform group-open:rotate-45">
+                    <Icon name="plus" size={16} />
+                  </span>
+                </span>
+              </summary>
+              <p className="pb-5 pr-12 text-[15px] leading-relaxed text-[#57505A]">
+                {f.a}
+              </p>
+            </details>
+          ))}
         </div>
-
-        {/* FAQ */}
-        <div className="mt-16">
-          <p className="text-[#D02E64] text-sm font-semibold uppercase tracking-widest mb-2 text-center">FAQ</p>
-          <h2 className="text-2xl font-bold text-gray-900 mb-8 text-center">Frequently Asked Questions</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto">
-            {FAQS.map((faq) => (
-              <div key={faq.q} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 hover:border-[#D02E64] transition">
-                <p className="font-semibold text-gray-800 text-sm mb-2">{faq.q}</p>
-                <p className="text-gray-500 text-sm leading-relaxed">{faq.a}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import Icon from "@/components/Icon";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import axios from "axios";
@@ -14,10 +15,13 @@ export default function Reviwes({ productId, user, product }) {
   const [loadingReviews, setLoadingReviews] = useState(true);
   const [isLoading, setLoading] = useState(false);
   const [hasOrderItem, setHasOrderItem] = useState(false);
+  const [orderChecked, setOrderChecked] = useState(false);
   const [isShow, setIsShow] = useState(true);
   const [mode, setMode] = useState("create");
   const [menuOpen, setMenuOpen] = useState({ status: false, id: "" });
   const [updatedComment, setUpdatedComment] = useState(null);
+  const [formError, setFormError] = useState("");
+  const [formKey, setFormKey] = useState(0);
   const { removeNotification } = useNotificationStore();
 
   const [newComment, setNewComment] = useState({
@@ -50,47 +54,70 @@ export default function Reviwes({ productId, user, product }) {
     } catch (e) { console.log(e); }
   };
 
+  // Asks the server (this used to download every customer's orders)
   const checkUserOrdered = async () => {
     if (!user?.contactId) return;
     try {
-      const res = await axios.get("/api/orders");
-      const orders = res.data.order;
-      const found = orders.some(
-        (o) => o.receiveId === user.contactId &&
-          o.selectedItem?.some((item) => item.id === productId)
-      );
-      setHasOrderItem(found);
+      const res = await axios.get(`/api/hasOrdered?productId=${encodeURIComponent(productId)}`);
+      setHasOrderItem(!!res.data.hasOrdered);
     } catch (e) { console.log(e); }
+    finally { setOrderChecked(true); }
+  };
+
+  const checkReview = (review) => {
+    if (!review.starsNumber) return "Please choose a star rating.";
+    if (!review.content?.trim()) return "Please write a few words.";
+    return "";
   };
 
   const createComment = async () => {
+    const problem = checkReview(newComment);
+    if (problem) return setFormError(problem);
     setLoading(true);
+    setFormError("");
     try {
       await axios.post(`/api/comment`, newComment);
       removeNotification(`${userD.userId}-${userD.productId}`);
+      setNewComment((c) => ({ ...c, content: "", starsNumber: 0 }));
+      setFormKey((k) => k + 1);
       await getReviews();
       await isUserComment();
-    } catch (e) { console.log(e); }
+    } catch (e) {
+      setFormError(e?.response?.data?.error || "Could not post your review.");
+    }
     finally { setLoading(false); }
   };
 
   const handleUpdate = async () => {
+    const problem = checkReview(updatedComment);
+    if (problem) return setFormError(problem);
+    setFormError("");
     try {
       await axios.patch(`/api/comment/${updatedComment._id}`, updatedComment);
       setMode("create");
       setMenuOpen({ status: false });
       await getReviews();
-    } catch (e) { console.log(e); }
+    } catch (e) {
+      setFormError(e?.response?.data?.error || "Could not save your review.");
+    }
   };
 
   const handleDelete = async (comment) => {
+    setMenuOpen({ status: false });
+    if (!window.confirm("Delete your review? This can't be undone.")) return;
+    // Remove it from the list straight away; put it back if the server refuses
+    const before = reviews;
+    setReviews((list) => list.filter((r) => r._id !== comment._id));
     try {
       await axios.delete(`/api/comment/${comment._id}`);
-      setMenuOpen({ status: false });
       setIsShow(false);
       setHasOrderItem(true);
-      await getReviews();
-    } catch (e) { console.log(e); }
+      getReviews();
+    } catch (e) {
+      console.log(e);
+      setReviews(before);
+      setFormError("Could not delete your review. Please try again.");
+    }
   };
 
   useEffect(() => {
@@ -109,7 +136,7 @@ export default function Reviwes({ productId, user, product }) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold text-gray-900">Reviews</h2>
+          <h2 className="text-xl font-semibold text-gray-900">Reviews</h2>
           {reviews.length > 0 && (
             <span className="text-sm text-gray-400 bg-gray-100 px-2.5 py-1 rounded-full">
               {reviews.length}
@@ -129,17 +156,17 @@ export default function Reviwes({ productId, user, product }) {
         <div className="flex flex-col gap-4 animate-pulse">
           {[...Array(2)].map((_, i) => (
             <div key={i} className="flex gap-4 py-4 border-b border-gray-100">
-              <div className="w-10 h-10 rounded-full bg-gray-100 flex-shrink-0" />
+              <div className="w-10 h-10 rounded-full bg-[#ECE9EC] flex-shrink-0" />
               <div className="flex-1 flex flex-col gap-2">
-                <div className="h-3 bg-gray-100 rounded w-1/4" />
-                <div className="h-3 bg-gray-100 rounded w-3/4" />
+                <div className="h-3 bg-[#ECE9EC] rounded w-1/4" />
+                <div className="h-3 bg-[#ECE9EC] rounded w-3/4" />
               </div>
             </div>
           ))}
         </div>
       ) : reviews.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-10 text-gray-400">
-          <span className="text-4xl">💬</span>
+          <span className="w-12 h-12 rounded-full bg-[#FFE4EC] text-[#D02E64] flex items-center justify-center"><Icon name="chat" size={22} /></span>
           <p className="text-sm font-medium">No reviews yet</p>
           <p className="text-xs">Be the first to share your thoughts!</p>
         </div>
@@ -180,7 +207,7 @@ export default function Reviwes({ productId, user, product }) {
                           onClick={() => setMenuOpen({ status: !menuOpen.status, id: review._id })}
                           className="w-7 h-7 rounded-lg hover:bg-gray-100 flex items-center justify-center transition"
                         >
-                          <Image src="/option.svg" alt="" width={16} height={16} />
+                          <Icon name="dots" size={18} />
                         </button>
                         {menuOpen.status && menuOpen.id === review._id && (
                           <>
@@ -190,14 +217,14 @@ export default function Reviwes({ productId, user, product }) {
                                 onClick={() => { setUpdatedComment(review); setMode("update"); setMenuOpen({ status: false }); }}
                                 className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition"
                               >
-                                <Image src="/update.svg" alt="" width={16} height={16} />
+                                <Icon name="edit" size={16} />
                                 Edit
                               </button>
                               <button
                                 onClick={() => handleDelete(review)}
                                 className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-500 hover:bg-red-50 transition"
                               >
-                                <Image src="/delete-red.svg" alt="" width={16} height={16} />
+                                <Icon name="trash" size={16} />
                                 Delete
                               </button>
                             </div>
@@ -217,6 +244,10 @@ export default function Reviwes({ productId, user, product }) {
             );
           })}
         </div>
+      )}
+
+      {formError && (mode === "update" || (!isShow && hasOrderItem)) && (
+        <p className="text-sm text-red-500">{formError}</p>
       )}
 
       {/* Update form */}
@@ -244,7 +275,7 @@ export default function Reviwes({ productId, user, product }) {
               Save
             </button>
             <button
-              onClick={() => setMode("create")}
+              onClick={() => { setMode("create"); setFormError(""); }}
               className="px-4 py-2.5 border border-gray-200 text-gray-500 text-sm rounded-xl hover:bg-gray-50 transition"
             >
               Cancel
@@ -253,9 +284,22 @@ export default function Reviwes({ productId, user, product }) {
         </div>
       )}
 
+      {/* Why there is no review form */}
+      {mode === "create" && !user?.contactId && (
+        <p className="text-[15px] text-[#57505A]">
+          <a href="/login" className="font-semibold text-[#B8234F] underline underline-offset-4">Sign in</a> and buy this product to leave a review.
+        </p>
+      )}
+      {mode === "create" && user?.contactId && orderChecked && !hasOrderItem && (
+        <p className="text-[15px] text-[#57505A]">Only customers who bought this product can review it.</p>
+      )}
+      {mode === "create" && user?.contactId && hasOrderItem && isShow && (
+        <p className="text-[15px] text-[#57505A]">You have already reviewed this product. You can edit or delete your review above.</p>
+      )}
+
       {/* Create form */}
       {!isShow && hasOrderItem && mode === "create" && (
-        <div className="bg-gray-50 rounded-2xl p-5 flex flex-col gap-4 border border-gray-100">
+        <div key={formKey} className="bg-gray-50 rounded-2xl p-5 flex flex-col gap-4 border border-gray-100">
           <h3 className="text-sm font-semibold text-gray-700">Leave a review</h3>
           <StarReview
             initialRating={0}
@@ -265,6 +309,7 @@ export default function Reviwes({ productId, user, product }) {
           />
           <div className="flex gap-2">
             <input
+              value={newComment.content}
               onChange={(e) => setNewComment({ ...newComment, content: e.target.value })}
               className="flex-1 bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#D02E64] transition"
               placeholder="Share your thoughts about this product..."

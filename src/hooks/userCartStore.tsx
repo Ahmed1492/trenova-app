@@ -28,8 +28,9 @@ type CartState = {
   ) => Promise<void>;
 
   removeItem: (wixClient: WixClientType, itemId: string) => Promise<void>;
+  updateQuantity: (wixClient: WixClientType, itemId: string, quantity: number) => Promise<void>;
   resetCart: (wixClient: WixClientType) => Promise<void>;
-  moveGuestCartToUser: (wixClient: WixClientType) => Promise<void>;
+  moveGuestCartToUser: (wixClient: WixClientType, lineItems: any[]) => Promise<void>;
 };
 
 export const useCartStore = create<CartState>((set) => ({
@@ -73,17 +74,6 @@ export const useCartStore = create<CartState>((set) => ({
         lineItems: [lineItem],
       });
 
-      // If not logged in, store locally
-      if (!isLoggedIn) {
-        const localCart = JSON.parse(localStorage.getItem("guestCart") || "[]");
-
-        // ✅ Check if this product is already in guest cart
-
-        localCart.push(lineItem);
-        localStorage.setItem("guestCart", JSON.stringify(localCart));
-        console.log("Saved to guestCart in localStorage");
-      }
-
       set({
         cart: response.cart,
         counter: response.cart?.lineItems?.length,
@@ -92,24 +82,20 @@ export const useCartStore = create<CartState>((set) => ({
     } catch (err) {
       console.error("Failed to add item:", err);
       set({ isLoading: false });
+      throw err; // let the button show the failure instead of "Added"
     } finally {
-      set({ isLoading: false }); // ✅ Always clear loading
+      set({ isLoading: false }); // Always clear loading
     }
   },
 
-  moveGuestCartToUser: async (wixClient) => {
-    const guestCart = JSON.parse(localStorage.getItem("guestCart") || "[]");
-
-    if (guestCart.length === 0) return;
-
+  // Called once after login with the visitor cart's items (read before the
+  // session switched). It used to run every time the cart drawer opened and
+  // added the same items again each time.
+  moveGuestCartToUser: async (wixClient, lineItems) => {
+    localStorage.removeItem("guestCart"); // left over from the old approach
+    if (!lineItems?.length) return;
     try {
-      await wixClient.currentCart.addToCurrentCart({
-        lineItems: guestCart,
-      });
-
-      // Clear localStorage
-      localStorage.removeItem("guestCart");
-      console.log("Moved guest cart items to user cart");
+      await wixClient.currentCart.addToCurrentCart({ lineItems });
     } catch (err) {
       console.error("Error moving guest cart:", err);
     }
@@ -142,15 +128,25 @@ export const useCartStore = create<CartState>((set) => ({
       set({ isLoading: false });
     }
   },
+  // No page-wide loading state here, so the list doesn't flash while one row updates
+  updateQuantity: async (wixClient, itemId, quantity) => {
+    if (quantity < 1) return;
+    const response = await wixClient.currentCart.updateCurrentCartLineItemQuantity([
+      { _id: itemId, quantity },
+    ]);
+    if (response?.cart) {
+      set({ cart: response.cart, counter: response.cart.lineItems?.length || 0 });
+    }
+  },
   resetCart: async (wixClient) => {
     set({ isLoading: true });
 
     try {
       const current = await wixClient?.currentCart?.getCurrentCart();
 
-      const lineItemIds = current?.lineItems
+      const lineItemIds = (current?.lineItems
         ?.map((item) => item._id)
-        .filter(Boolean) as string[];
+        .filter(Boolean) || []) as string[];
 
       if (lineItemIds.length > 0) {
         const response =

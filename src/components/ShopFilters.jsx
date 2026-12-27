@@ -3,8 +3,8 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 
 const SORT_OPTIONS = [
-  { label: "Newest",            value: "asc lastUpdated" },
-  { label: "Oldest",            value: "desc lastUpdated" },
+  { label: "Newest",            value: "desc numericId" },
+  { label: "Oldest",            value: "asc numericId" },
   { label: "Price: Low → High", value: "asc price" },
   { label: "Price: High → Low", value: "desc price" },
 ];

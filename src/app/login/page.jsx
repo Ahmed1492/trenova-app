@@ -1,18 +1,21 @@
 "use client";
 import { useWixClient } from "@/hooks/useWixClient";
 import { useState } from "react";
+import { useCartStore } from "@/hooks/userCartStore";
 import { LoginState } from "@wix/sdk";
 import Cookies from "js-cookie";
+import { SESSION_COOKIE } from "@/lib/sessionCookie";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import Link from "next/link";
+import Logo from "@/components/Logo";
+import { useInvisibleRecaptcha, useCheckboxRecaptcha } from "@/hooks/useInvisibleRecaptcha";
 
-const SLIDES = [
-  { emoji: "👗", label: "New Arrivals" },
-  { emoji: "👟", label: "Top Footwear" },
-  { emoji: "👜", label: "Accessories" },
-  { emoji: "🔥", label: "Hot Deals" },
-];
+const PHOTO =
+  "https://images.pexels.com/photos/3735641/pexels-photo-3735641.jpeg?auto=compress&cs=tinysrgb&w=1920";
+const FIELD =
+  "w-full min-h-[48px] px-4 rounded-xl border border-[#DCD5DD] bg-white text-[#17131A] text-base outline-none focus:border-[#17131A] focus:ring-2 focus:ring-[#F5D3DF] transition";
+const LABEL = "block mb-2 text-[15px] font-semibold text-[#17131A]";
+const TEXT_LINK = "font-semibold text-[#B8234F] underline underline-offset-4 hover:text-[#7E1536]";
 
 export default function LoginPage() {
   const [mode, setMode] = useState("login"); // login | register | resetPassword | emailCode
@@ -27,245 +30,247 @@ export default function LoginPage() {
 
   const wixClient = useWixClient();
   const router = useRouter();
+  const { getCart, moveGuestCartToUser } = useCartStore();
+  // Wix requires reCAPTCHA: a ticked checkbox to sign up, an invisible check to sign in
+  const { container: captchaRef, getToken } = useInvisibleRecaptcha(wixClient.auth.captchaInvisibleSiteKey);
+  const signupCaptcha = useCheckboxRecaptcha(wixClient.auth.captchaVisibleSiteKey);
+
+  // Read the visitor cart before the session switches to the member, then add
+  // those items to the member's cart so nothing added as a guest is lost.
+  const finishLogin = async (sessionToken) => {
+    let guestItems = [];
+    try {
+      const guestCart = await wixClient.currentCart.getCurrentCart();
+      guestItems = (guestCart?.lineItems || []).map((item) => ({
+        catalogReference: item.catalogReference,
+        quantity: item.quantity,
+      }));
+    } catch {
+      // no visitor cart yet
+    }
+    // Wix only hands the tokens to addresses listed in its Headless settings
+    // (e.g. http://localhost:3000); from any other address this never finishes.
+    const tokens = await Promise.race([
+      wixClient.auth.getMemberTokensForDirectLogin(sessionToken),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("DIRECT_LOGIN_TIMEOUT")), 20000)
+      ),
+    ]);
+    wixClient.auth.setTokens(tokens);
+    Cookies.set(SESSION_COOKIE, JSON.stringify(tokens.refreshToken), { expires: 2 });
+    await moveGuestCartToUser(wixClient, guestItems);
+    await getCart(wixClient);
+    router.push("/");
+    router.refresh();
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (mode === "register" && !signupCaptcha.token) {
+      setError("Please tick \"I'm not a robot\" first.");
+      return;
+    }
     setIsLoading(true);
     setError("");
     setMessage("");
     try {
       let response;
+      let captchaTokens;
+      if (mode === "register") {
+        captchaTokens = { recaptchaToken: signupCaptcha.token };
+      } else if (mode === "login") {
+        try {
+          captchaTokens = { invisibleRecaptchaToken: await getToken() };
+        } catch {
+          // reCAPTCHA blocked or unavailable: try anyway; Wix says if it is required
+        }
+      }
       if (mode === "login") {
-        response = await wixClient.auth.login({ email, password });
+        response = await wixClient.auth.login({ email, password, captchaTokens });
       } else if (mode === "register") {
-        response = await wixClient.auth.register({ email, password, profile: { nickname: username } });
+        response = await wixClient.auth.register({
+          email,
+          password,
+          profile: { nickname: username },
+          captchaTokens,
+        });
       } else if (mode === "resetPassword") {
-        response = await wixClient.auth.sendPasswordResetEmail({ email });
+        // takes the address itself (it was given an object), plus where to return
+        response = await wixClient.auth.sendPasswordResetEmail(email, `${window.location.origin}/login`);
       } else if (mode === "emailCode") {
         response = await wixClient.auth.processVerification({ verificationCode: emailCode });
       }
 
       if (response?.loginState === LoginState.SUCCESS) {
         setMessage("Success! Redirecting...");
-        const tokens = await wixClient.auth.getMemberTokensForDirectLogin(response.data.sessionToken);
-        wixClient.auth.setTokens(tokens);
-        Cookies.set("refreshToken", JSON.stringify(tokens.refreshToken), { expires: 2 });
-        router.push("/");
+        await finishLogin(response.data.sessionToken);
+      } else if (response?.loginState === LoginState.EMAIL_VERIFICATION_REQUIRED) {
+        // New accounts must confirm their email; this state used to be ignored
+        setMode("emailCode");
+        setMessage("We sent a code to your email. Enter it below.");
+      } else if (response?.loginState === LoginState.OWNER_APPROVAL_REQUIRED) {
+        setMessage("Your account is waiting for the store owner's approval.");
       } else if (response?.loginState === LoginState.FAILURE) {
         const code = response.errorCode;
         if (code === "invalidEmail" || code === "invalidPassword") setError("Invalid email or password.");
         else if (code === "emailAlreadyExists") setError("Email already registered. Please log in.");
         else if (code === "resetPassword") setMessage("Check your email to reset your password.");
+        else if (code === "missingCaptchaToken" || code === "invalidCaptchaToken")
+          setError("We couldn't confirm you're not a robot. Please try again, and allow google.com if you use a blocker.");
+        else if (mode === "emailCode") setError("That code is not valid. Please check it and try again.");
         else setError("Something went wrong. Please try again.");
       } else if (mode === "resetPassword") {
         setMessage("Reset link sent! Check your inbox.");
       }
     } catch (err) {
-      if (err?.details?.applicationError?.code === "MEMBER_ALREADY_EXISTS" || err?.status === 409) {
+      if (err?.message === "DIRECT_LOGIN_TIMEOUT") {
+        setMessage("");
+        setError(
+          `Your password was accepted, but sign-in couldn't finish: Wix doesn't allow this address (${window.location.origin}). Open the site at http://localhost:3000, or add this address in Wix Headless settings.`
+        );
+      } else if (err?.details?.applicationError?.code === "MEMBER_ALREADY_EXISTS" || err?.status === 409) {
         setError("Email already registered. Please log in.");
       } else {
         setError("Something went wrong. Please try again.");
       }
     } finally {
+      if (mode === "register") signupCaptcha.reset(); // each token works only once
       setIsLoading(false);
     }
   };
 
   const titles = {
     login: { heading: "Welcome back", sub: "Sign in to your account to continue" },
-    register: { heading: "Create account", sub: "Join thousands of happy shoppers" },
+    register: { heading: "Create account", sub: "Save your details and track your orders" },
     resetPassword: { heading: "Forgot password?", sub: "Enter your email and we'll send a reset link" },
     emailCode: { heading: "Check your email", sub: "Enter the verification code we sent you" },
   };
 
+  const switchTo = (next) => {
+    setMode(next);
+    setError("");
+    setMessage("");
+  };
+
   return (
-    <div className="min-h-screen flex">
-      {/* LEFT — decorative panel */}
-      <div className="hidden lg:flex lg:w-[45%] bg-gradient-to-br from-[#D02E64] to-[#7c1d3f] flex-col justify-between p-12 relative overflow-hidden">
-        {/* Pattern */}
-        <div className="absolute inset-0 opacity-10"
-          style={{ backgroundImage: "radial-gradient(circle, white 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
-        <div className="absolute -bottom-20 -right-20 w-72 h-72 bg-white/5 rounded-full" />
-        <div className="absolute top-20 -left-10 w-40 h-40 bg-white/5 rounded-full" />
+    <main className="relative min-h-[calc(100vh-72px)] px-4 py-12 sm:py-16 flex items-center justify-center">
+      <Image src={PHOTO} alt="" fill priority sizes="100vw" className="object-cover" />
+      <div className="absolute inset-0 bg-[#17131A]/30" aria-hidden="true" />
 
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-3 z-10">
-          <div className="w-9 h-9 bg-white/20 rounded-xl flex items-center justify-center">
-            <Image src="/logo.png" alt="" width={18} height={18} />
+      <div className="relative w-full max-w-[440px] rounded-[20px] bg-white p-7 sm:p-10 text-[#17131A] shadow-[0_24px_60px_rgba(23,19,26,0.25)]">
+        <Logo className="mb-8" />
+        <h1 className="text-[32px] sm:text-[36px] font-semibold leading-tight tracking-[-0.04em]">{titles[mode].heading}</h1>
+        <p className="mt-1.5 mb-7 text-[17px] text-[#57505A]">{titles[mode].sub}</p>
+
+        <form onSubmit={handleSubmit} className="grid gap-4">
+          {/* Invisible reCAPTCHA required by Wix; shows Google's small badge */}
+          <div ref={captchaRef} />
+          {mode === "register" && (
+            <label>
+              <span className={LABEL}>Username</span>
+              <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="nickname" className={FIELD} />
+            </label>
+          )}
+
+          {mode !== "emailCode" && (
+            <label>
+              <span className={LABEL}>Email</span>
+              <input
+                type="email"
+                value={email}
+                placeholder="you@example.com"
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+                className={FIELD}
+              />
+            </label>
+          )}
+
+          {(mode === "login" || mode === "register") && (
+            <div>
+              <label htmlFor="password" className={LABEL}>Password</label>
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
+                  className={`${FIELD} pr-20`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((p) => !p)}
+                  aria-pressed={showPassword}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[40px] px-3 rounded-lg text-[15px] font-semibold text-[#B8234F] hover:bg-[#F5F2F5]"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              {mode === "login" && (
+                <div className="mt-2.5 text-right">
+                  <button type="button" onClick={() => switchTo("resetPassword")} className={`${TEXT_LINK} text-[15px]`}>
+                    Forgot password?
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {mode === "emailCode" && (
+            <label>
+              <span className={LABEL}>Verification code</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={emailCode}
+                onChange={(e) => setEmailCode(e.target.value)}
+                required
+                autoComplete="one-time-code"
+                className={`${FIELD} text-center text-lg tracking-widest`}
+              />
+            </label>
+          )}
+
+          {error && (
+            <p role="alert" className="px-4 py-3 rounded-xl bg-[#FDE4E2] text-[15px] font-semibold text-[#B42318]">{error}</p>
+          )}
+          {message && (
+            <p role="status" className="px-4 py-3 rounded-xl bg-[#DCF5E4] text-[15px] font-semibold text-[#166534]">{message}</p>
+          )}
+
+          {/* "I'm not a robot" checkbox, required by Wix to create an account.
+              Always mounted (hidden outside sign-up) so the widget renders once. */}
+          <div className={mode === "register" ? "min-h-[78px]" : "hidden"}>
+            <div ref={signupCaptcha.container} />
           </div>
-          <span className="text-white text-xl font-bold">Tren<span className="text-pink-300">ova</span></span>
-        </Link>
 
-        {/* Center content */}
-        <div className="z-10">
-          <h2 className="text-4xl font-extrabold text-white leading-tight mb-4">
-            Shop the latest<br />trends today
-          </h2>
-          <p className="text-pink-200 text-sm leading-relaxed mb-8 max-w-xs">
-            Thousands of products, exclusive deals, and fast delivery — all in one place.
-          </p>
-          {/* Category chips */}
-          <div className="flex flex-wrap gap-2">
-            {SLIDES.map((s) => (
-              <span key={s.label} className="flex items-center gap-1.5 bg-white/15 text-white text-xs font-medium px-3 py-1.5 rounded-full">
-                {s.emoji} {s.label}
-              </span>
-            ))}
-          </div>
-        </div>
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="mt-2 w-full min-h-[50px] rounded-xl bg-[#D02E64] hover:bg-[#B8234F] text-white font-semibold transition-colors disabled:opacity-70"
+          >
+            {isLoading
+              ? "Please wait…"
+              : { login: "Sign in", register: "Create account", resetPassword: "Send reset link", emailCode: "Verify" }[mode]}
+          </button>
+        </form>
 
-        {/* Bottom */}
-        <p className="text-pink-300 text-xs z-10">© 2025 Trenova. All rights reserved.</p>
+        <p className="mt-6 text-center text-[16px] text-[#57505A]">
+          {mode === "login" && (
+            <>New to Trenova? <button type="button" onClick={() => switchTo("register")} className={TEXT_LINK}>Create an account</button></>
+          )}
+          {mode === "register" && (
+            <>Already have an account? <button type="button" onClick={() => switchTo("login")} className={TEXT_LINK}>Sign in</button></>
+          )}
+          {(mode === "resetPassword" || mode === "emailCode") && (
+            <button type="button" onClick={() => switchTo("login")} className={TEXT_LINK}>Back to sign in</button>
+          )}
+        </p>
       </div>
-
-      {/* RIGHT — form panel */}
-      <div className="flex-1 flex flex-col justify-center items-center px-6 py-8 bg-gray-50 min-h-screen">
-        {/* Mobile logo */}
-        <Link href="/" className="flex items-center gap-2 mb-6 lg:hidden">
-          <Image src="/logo.png" alt="" width={20} height={20} />
-          <span className="text-lg font-bold text-gray-900">Tren<span className="text-[#D02E64]">ova</span></span>
-        </Link>
-
-        <div className="w-full max-w-md">
-          {/* Header */}
-          <div className="mb-6">
-            <h1 className="text-3xl font-extrabold text-gray-900">{titles[mode].heading}</h1>
-            <p className="text-gray-500 text-sm mt-1.5">{titles[mode].sub}</p>
-          </div>
-
-          {/* Form card */}
-          <div className="bg-white rounded-3xl border border-gray-100 shadow-[0_8px_40px_-8px_rgba(0,0,0,0.12)] p-8">
-            <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-
-              {/* Username — register only */}
-              {mode === "register" && (
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-gray-700">Username</label>
-                  <input
-                    type="text"
-                    placeholder="johndoe"
-                    onChange={(e) => setUsername(e.target.value)}
-                    required
-                    className="border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#D02E64] focus:ring-2 focus:ring-pink-100 transition"
-                  />
-                </div>
-              )}
-
-              {/* Email */}
-              {mode !== "emailCode" && (
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-gray-700">Email</label>
-                  <input
-                    type="email"
-                    placeholder="you@example.com"
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#D02E64] focus:ring-2 focus:ring-pink-100 transition"
-                  />
-                </div>
-              )}
-
-              {/* Password */}
-              {(mode === "login" || mode === "register") && (
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-sm font-medium text-gray-700">Password</label>
-                    {mode === "login" && (
-                      <button type="button" onClick={() => setMode("resetPassword")}
-                        className="text-xs text-[#D02E64] hover:underline">
-                        Forgot password?
-                      </button>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      placeholder="••••••••"
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#D02E64] focus:ring-2 focus:ring-pink-100 transition pr-12"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((p) => !p)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"
-                    >
-                      {showPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Email code */}
-              {mode === "emailCode" && (
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-gray-700">Verification Code</label>
-                  <input
-                    type="text"
-                    placeholder="Enter code from email"
-                    onChange={(e) => setEmailCode(e.target.value)}
-                    required
-                    className="border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-[#D02E64] focus:ring-2 focus:ring-pink-100 transition tracking-widest text-center text-lg"
-                  />
-                </div>
-              )}
-
-              {/* Error / Success */}
-              {error && (
-                <div className="flex items-center gap-2 bg-red-50 border border-red-100 text-red-600 text-sm px-4 py-3 rounded-xl">
-                  <span>⚠️</span> {error}
-                </div>
-              )}
-              {message && (
-                <div className="flex items-center gap-2 bg-green-50 border border-green-100 text-green-700 text-sm px-4 py-3 rounded-xl">
-                  <span>✅</span> {message}
-                </div>
-              )}
-
-              {/* Submit */}
-              <button
-                type="submit"
-                disabled={isLoading}
-                className={`w-full py-3.5 rounded-xl font-semibold text-sm text-white transition flex items-center justify-center gap-2 ${
-                  isLoading ? "bg-pink-300 cursor-not-allowed" : "bg-[#D02E64] hover:bg-[#b02555] active:scale-[0.99]"
-                }`}
-              >
-                {isLoading ? (
-                  <>
-                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                    </svg>
-                    Please wait...
-                  </>
-                ) : (
-                  { login: "Sign In", register: "Create Account", resetPassword: "Send Reset Link", emailCode: "Verify" }[mode]
-                )}
-              </button>
-            </form>
-          </div>
-
-          {/* Mode switcher */}
-          <div className="mt-4 text-center text-sm text-gray-500">
-            {mode === "login" && (
-              <>Don&apos;t have an account?{" "}
-                <button onClick={() => { setMode("register"); setError(""); setMessage(""); }}
-                  className="text-[#D02E64] font-semibold hover:underline">Sign up</button>
-              </>
-            )}
-            {mode === "register" && (
-              <>Already have an account?{" "}
-                <button onClick={() => { setMode("login"); setError(""); setMessage(""); }}
-                  className="text-[#D02E64] font-semibold hover:underline">Sign in</button>
-              </>
-            )}
-            {(mode === "resetPassword" || mode === "emailCode") && (
-              <button onClick={() => { setMode("login"); setError(""); setMessage(""); }}
-                className="text-[#D02E64] font-semibold hover:underline">← Back to Sign In</button>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+    </main>
   );
 }

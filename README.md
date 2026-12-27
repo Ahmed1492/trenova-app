@@ -13,6 +13,7 @@ A full-featured, production-ready **online shopping platform** built with **Next
 ## ✨ Features
 
 ### 🔐 Authentication
+
 - Login / Register with Wix OAuth
 - Password reset via email
 - Email verification code flow
@@ -20,6 +21,7 @@ A full-featured, production-ready **online shopping platform** built with **Next
 - Persistent session via cookies
 
 ### 🛒 Cart & Checkout
+
 - Add to cart with quantity selector
 - Guest cart that merges on login
 - Animated cart drawer in navbar
@@ -28,18 +30,21 @@ A full-featured, production-ready **online shopping platform** built with **Next
 - Order success animation with redirect
 
 ### 📦 Orders
+
 - Full order details page with progress tracker (Placed → Processing → Shipped → Delivered)
 - Status badges with color coding
 - Delivery info, total paid, items list
 - Back to all orders navigation
 
 ### 👤 Profile
+
 - Edit profile (username, first/last name, phone)
 - Tabbed layout (Edit Profile / My Orders)
 - Avatar with initials
 - Order history with status badges and quick navigation
 
 ### 🔍 Shop & Filtering
+
 - Real Wix product categories with drag-to-scroll
 - Filter by category, type (physical/digital), price range
 - Sort by price or date
@@ -48,18 +53,21 @@ A full-featured, production-ready **online shopping platform** built with **Next
 - Skeleton loading states
 
 ### 💬 Reviews
+
 - Leave star ratings and comments (only after purchasing)
 - Edit and delete your own reviews
 - Average rating display
 - Notification to review after order
 
 ### 🔔 Notifications
+
 - Post-purchase notifications stored in localStorage
 - Counter resets when panel is opened
 - Per-notification dismiss
 - Clicking a notification closes the panel
 
 ### 🎨 UI / UX
+
 - Fully responsive (mobile drawer menu, desktop navbar)
 - Hero slider with auto-advance, pause on hover, progress bar
 - Animated checkout success overlay (SVG checkmark)
@@ -72,17 +80,20 @@ A full-featured, production-ready **online shopping platform** built with **Next
 ## 🛠️ Tech Stack
 
 ### Front-End
+
 - **Next.js 14** (App Router, Server Components, Server Actions)
 - **Tailwind CSS** (UI Styling)
 - **Zustand** (Cart & Notification state)
 - **Wix SDK** — `@wix/stores`, `@wix/members`, `@wix/ecom`
 
 ### Back-End (built-in Next.js API Routes)
+
 - **MongoDB + Mongoose** (Users, Orders, Reviews)
 - `unstable_cache` for Wix API response caching
 - Singleton connection pool for DB performance
 
 ### Key Libraries
+
 - `axios` — HTTP requests
 - `dayjs` — relative timestamps
 - `js-cookie` — auth token storage
@@ -145,4 +156,4 @@ Trenova is a complete, production-quality e-commerce platform built from the gro
 
 ---
 
-*Built with ❤️ by Ahmed Mohamed*
+_Built with ❤️ by Ahmed Mohamed_

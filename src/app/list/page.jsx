@@ -1,63 +1,59 @@
-import Image from "next/image";
-import ProductList from "@/components/ProductList";
-import Filters from "@/components/Filters";
-import { wixClientServer } from "@/lib/wixClientServer";
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
-import SkeletonLoader from "@/components/SkeletonLoader";
-import Pagination from "@/components/Pagination";
+import Link from "next/link";
+import CategoryPicker from "@/components/CategoryPicker";
+import ProductList from "@/components/ProductList";
+import FilterRail, { SortSelect } from "@/components/FilterRail";
+import { PAGE, ProductGridSkeleton, LINK } from "@/components/ui";
+import { loadCategories, categoryLabel } from "@/lib/categories";
+
+export const metadata = { title: "Shop by category | Trenova" };
 
 export default async function ListPage({ searchParams }) {
-  let cat;
-  try {
-    const wixClient = await wixClientServer();
-    cat = await wixClient?.collections?.getCollectionBySlug(
-      searchParams?.cat || "all-products"
-    );
-  } catch (error) {
-    return notFound();
-  }
+  const categories = await loadCategories();
+  const slug = searchParams?.cat || "all-products";
+  const active = categories.find((c) => c.slug === slug) || categories[0];
+  const categoryId = active?._id || "00000000-000000-000000-000000000001";
+  const search = searchParams?.name;
 
   return (
-    <div className="px-[10%] mt-5 pb-16">
-      {/* Banner */}
-      <div className="bg-gradient-to-r from-pink-50 to-pink-100 rounded-2xl flex flex-col lg:flex-row items-center justify-between px-10 py-10 mb-2 overflow-hidden relative">
-        <div className="absolute right-0 top-0 w-64 h-64 bg-pink-200/30 rounded-full translate-x-1/2 -translate-y-1/2" />
-        <div className="flex flex-col gap-4 z-10">
-          <span className="text-xs font-semibold uppercase tracking-widest text-[#D02E64]">
-            Limited Offer
-          </span>
-          <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 leading-tight">
-            Grab up to 50% off on<br />Selected Products
-          </h1>
-          <p className="text-gray-500 text-sm max-w-xs">
-            Shop the latest trends at unbeatable prices. New deals added weekly.
-          </p>
-          <button className="bg-[#D02E64] hover:bg-[#b02555] active:scale-95 transition text-white py-3 px-6 rounded-xl text-sm font-semibold w-max">
-            Shop Now
-          </button>
-        </div>
-        <div className="hidden lg:block w-[22%] relative h-72">
-          <Image src="/woman.png" className="object-cover" alt="" fill sizes="100%" />
-        </div>
+    <main className={`${PAGE} pt-10 pb-24 text-[#17131A]`}>
+      <h1 className="text-[36px] sm:text-[44px] font-semibold leading-none tracking-[-0.04em]">Shop by category</h1>
+
+      <div className="pt-6 mb-8">
+        <CategoryPicker key={active?.slug} categories={categories} basePath="/list" activeSlug={active?.slug} />
       </div>
 
-      {/* Filters */}
-      <Filters />
+      <div className="flex flex-col lg:flex-row gap-10">
+        <aside className="lg:w-[230px] flex-shrink-0" aria-label="Filters">
+          <FilterRail />
+        </aside>
 
-      {/* Heading */}
-      <h2 className="text-xl font-bold mt-8 mb-5 text-gray-800">
-        {cat?.collection?.name || "All Products"}
-      </h2>
+        <section className="flex-1 min-w-0" aria-label="Products">
+          <h2 className="text-[28px] sm:text-[32px] font-semibold leading-tight tracking-[-0.04em] mb-1.5">
+            {search ? `Results for "${search}"` : categoryLabel(active?.name || "All products")}
+          </h2>
+          {search && (
+            <Link href={`/list?cat=${slug}`} className={`${LINK} inline-block`}>
+              Clear search
+            </Link>
+          )}
 
-      {/* Product list — key forces re-suspend when params change */}
-      <Suspense key={JSON.stringify(searchParams)} fallback={<SkeletonLoader />}>
-        <ProductList
-          type="list"
-          categoryId={cat?.collection?._id || "00000000-000000-000000-000000000001"}
-          searchParams={searchParams}
-        />
-      </Suspense>
-    </div>
+          <Suspense key={JSON.stringify(searchParams)} fallback={<ProductGridSkeleton count={6} />}>
+            <ProductList
+              categoryId={categoryId}
+              searchParams={searchParams}
+              header={(count) => (
+                <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
+                  <p className="font-semibold">
+                    {count} {count === 1 ? "product" : "products"}
+                  </p>
+                  <SortSelect />
+                </div>
+              )}
+            />
+          </Suspense>
+        </section>
+      </div>
+    </main>
   );
 }

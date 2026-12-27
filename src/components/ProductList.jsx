@@ -1,45 +1,63 @@
 import { wixClientServer } from "@/lib/wixClientServer";
 import { unstable_cache } from "next/cache";
-import AddToCart from "@/components/AddToCart";
-import Image from "next/image";
-import Link from "next/link";
-import DOMPurify from "isomorphic-dompurify";
+import { toCard } from "@/lib/homeProducts";
+import { ProductCard } from "@/components/ui";
 import Pagination from "./Pagination";
+import { loadCategories } from "@/lib/categories";
 
-// Cache product queries for 5 minutes — keyed by all query params
+const PER_PAGE = 9;
+
+// Cached for 5 minutes, keyed by every query parameter
 const getCachedProducts = unstable_cache(
-  async ({ categoryId, limit, name, type, min, max, sortBy, page }) => {
+  async ({ categoryId, saleId, newOnly, limit, name, type, min, max, sortBy, page }) => {
     const wixClient = await wixClientServer();
-    const productPerPage = 8;
+    const perPage = limit || PER_PAGE;
+    const pageNumber = Math.max(0, parseInt(page, 10) || 0);
 
-    let query = wixClient.products
-      .queryProducts()
-      .startsWith("name", name || "")
-      .eq("collectionIds", categoryId)
+    let query = wixClient.products.queryProducts();
+    // contains (not startsWith): "chair" finds "Comfy Accent Chair"
+    if (name) query = query.contains("name", name);
+    query = query
+      // "On sale only": the product must be in this category and in Sale
+      .hasAll("collectionIds", saleId ? [categoryId, saleId] : [categoryId])
       .hasSome("productType", type ? [type] : ["physical", "digital"])
-      .gt("priceData.price", min || 0)
-      .lt("priceData.price", max || 999999)
-      .limit(limit || productPerPage)
-      .skip(page ? parseInt(page) * (limit || productPerPage) : 0);
+      .ge("priceData.price", Number(min) || 0)
+      .le("priceData.price", Number(max) || 999999)
+      .limit(perPage)
+      .skip(pageNumber * perPage);
+
+    // "New in the last 30 days": numericId is the creation time in microseconds
+    if (newOnly) {
+      query = query.ge("numericId", String((Date.now() - 30 * 24 * 60 * 60 * 1000) * 1000));
+    }
 
     if (sortBy) {
       const [dir, field] = sortBy.split(" ");
       query = dir === "asc" ? query.ascending(field) : query.descending(field);
+    } else {
+      // numericId grows with creation time, so this is newest first
+      query = query.descending("numericId");
     }
 
     const res = await query.find();
     return {
-      items: res.items,
-      currentPage: res.currentPage,
+      items: res.items.map(toCard),
+      total: res.totalCount ?? res.items.length,
+      currentPage: pageNumber,
       hasPrev: res.hasPrev(),
       hasNext: res.hasNext(),
     };
   },
-  ["products"],
-  { revalidate: 300 } // 5 min cache
+  ["product-list-v3"],
+  { revalidate: 300 }
 );
 
-export default async function ProductList({ categoryId, limit, searchParams, type }) {
+// The Sale collection holds exactly the discounted products
+const saleCollectionId = async () =>
+  (await loadCategories()).find((c) => c.slug === "category1" || /^sale$/i.test(c.name))?._id;
+
+// header: optional render function that receives the result count
+export default async function ProductList({ categoryId, limit, searchParams, header }) {
   let res;
   try {
     res = await getCachedProducts({
@@ -47,96 +65,38 @@ export default async function ProductList({ categoryId, limit, searchParams, typ
       limit,
       name: searchParams?.name,
       type: searchParams?.Type,
+      saleId: searchParams?.sale === "1" ? await saleCollectionId() : undefined,
+      newOnly: searchParams?.new === "1",
       min: searchParams?.min,
       max: searchParams?.max,
       sortBy: searchParams?.SortBy,
       page: searchParams?.page,
     });
   } catch (error) {
-    console.log(error);
+    console.error("Failed to load products:", error);
   }
 
-  if (!res?.items?.length) {
-    return (
-      <div className="flex flex-col items-center gap-4 py-20 text-gray-400">
-        <Image src="/product.png" alt="" width={64} height={64} className="opacity-20" />
-        <p className="text-lg font-medium">No products found</p>
-        <p className="text-sm">Try adjusting your filters</p>
-      </div>
-    );
-  }
+  const count = res?.total || 0;
 
   return (
     <div>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-        {res.items.map((item) => (
-          <div
-            key={item._id}
-            className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md hover:border-gray-200 transition overflow-hidden"
-          >
-            <Link href={`/product/${item.slug}`} prefetch={false}>
-              <div className="relative h-64 bg-gray-50 overflow-hidden">
-                <Image
-                  src={item?.media?.mainMedia?.image?.url || "/product.png"}
-                  alt={item.name}
-                  fill
-                  sizes="(max-width: 768px) 50vw, 25vw"
-                  className="object-cover transition-opacity duration-500 group-hover:opacity-0 absolute z-10"
-                />
-                {item?.media?.items?.[1]?.image?.url && (
-                  <Image
-                    src={item.media.items[1].image.url}
-                    alt={item.name}
-                    fill
-                    sizes="(max-width: 768px) 50vw, 25vw"
-                    className="object-cover absolute"
-                  />
-                )}
-                {item.discount?.value > 0 && (
-                  <span className="absolute top-3 left-3 z-20 bg-[#D02E64] text-white text-[10px] font-bold px-2 py-1 rounded-full">
-                    -{item.discount.value}%
-                  </span>
-                )}
-              </div>
-              <div className="px-4 pt-3 pb-1">
-                <p className="font-semibold text-gray-800 text-sm truncate group-hover:text-[#D02E64] transition">
-                  {item.name}
-                </p>
-                {item.additionalInfoSections && (
-                  <div
-                    className="text-gray-400 text-xs mt-1 line-clamp-1"
-                    dangerouslySetInnerHTML={{
-                      __html: DOMPurify.sanitize(
-                        item.additionalInfoSections.find((s) => s?.title === "shortDesc")?.description || ""
-                      ),
-                    }}
-                  />
-                )}
-                <div className="flex items-center gap-2 mt-2">
-                  <span className="font-bold text-gray-900">${+item.price?.price}</span>
-                  {item.price?.discountedPrice && item.price.discountedPrice < item.price.price && (
-                    <span className="text-gray-400 line-through text-xs">${+item.price.discountedPrice}</span>
-                  )}
-                </div>
-              </div>
-            </Link>
-            <div className="px-4 pb-4 pt-2">
-              <AddToCart
-                stockNumber={item?.stock?.quantity}
-                variantId={item.variants[0]._id}
-                productId={item?._id}
-              />
-            </div>
+      {header?.(count)}
+      {!res?.items?.length ? (
+        <div className="py-20 text-center">
+          <p className="text-xl font-semibold text-[#17131A]">No products found</p>
+          <p className="mt-2 text-[#57505A]">Try a different category or price.</p>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-5 gap-y-8">
+            {res.items.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
           </div>
-        ))}
-      </div>
-
-      {type === "list" && (
-        <Pagination
-          currentPage={res.currentPage || 0}
-          hasPrev={res.hasPrev}
-          hasNext={res.hasNext}
-        />
+          {(res.hasPrev || res.hasNext) && (
+            <Pagination currentPage={res.currentPage} hasPrev={res.hasPrev} hasNext={res.hasNext} />
+          )}
+        </>
       )}
     </div>
   );

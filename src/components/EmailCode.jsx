@@ -7,7 +7,7 @@ export default function EmailCode({ setMode, setEmailCode, handleSubmit }) {
         onSubmit={handleSubmit}
         className="flex flex-col gap-2 mt-24 w-[70%] md:w-[36%] lg:w-[30%] xl:w-[24%] m-auto  "
       >
-        <h1 className="font-extrabold text-2xl">Reset Your Password</h1>
+        <h1 className="font-semibold text-2xl">Reset Your Password</h1>
 
         <label className="mt-5" htmlFor="">
           Email Code

@@ -1,21 +1,18 @@
-import Link from "next/link";
 import Menu from "@/components/Menu";
 import SearchInput from "@/components/SearchInput";
 import NavIcons from "@/components/NavIcons";
 import NavLinks from "@/components/NavLinks";
-import Image from "next/image";
+import Logo from "@/components/Logo";
+import { PAGE } from "@/components/ui";
 import { Suspense } from "react";
 
 export default function Navbar() {
   return (
-    <div className="h-20 sticky top-0 shadow-sm border-b border-gray-100 z-50 bg-white/95 backdrop-blur-sm px-4 md:px-8 lg:px-16 xl:px-32 2xl:px-[10%]">
-      <div className="flex items-center justify-between h-full">
+    <header className="h-[72px] sticky top-0 z-50 border-b border-[#E6E1E6] bg-[#F5F3F4]">
+      <div className={`${PAGE} flex items-center h-full`}>
         {/* MOBILE */}
         <div className="flex items-center justify-between w-full md:hidden">
-          <Link className="text-xl font-bold tracking-tight flex items-center gap-2" href="/">
-            <Image src="/logo.png" alt="" width={22} height={22} />
-            <span className="text-[#D02E64]">Tren<span className="text-gray-900">ova</span></span>
-          </Link>
+          <Logo />
           <div className="flex items-center gap-3">
             <Suspense fallback={null}>
               <NavIcons />
@@ -24,19 +21,11 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* DESKTOP */}
-        <div className="hidden md:flex items-center justify-between w-full gap-6">
-          {/* Logo */}
-          <Link className="text-xl font-bold tracking-tight flex items-center gap-2 flex-shrink-0" href="/">
-            <Image src="/logo.png" alt="" width={22} height={22} />
-            <span className="text-[#D02E64]">Tren<span className="text-gray-900">ova</span></span>
-          </Link>
-
-          {/* Nav Links — client for active state */}
-          <NavLinks />
-
-          {/* Right side */}
-          <div className="flex items-center gap-3 flex-shrink-0">
+        {/* DESKTOP: logo, links in the middle, search and icons on the right */}
+        <div className="hidden md:grid grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center w-full gap-3 lg:gap-6">
+          <div><Logo /></div>
+          <div className="flex justify-center"><NavLinks /></div>
+          <div className="flex items-center justify-end gap-2 lg:gap-3">
             <SearchInput />
             <Suspense fallback={null}>
               <NavIcons />
@@ -44,6 +33,6 @@ export default function Navbar() {
           </div>
         </div>
       </div>
-    </div>
+    </header>
   );
 }

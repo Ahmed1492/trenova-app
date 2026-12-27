@@ -26,58 +26,48 @@ export default function CustomizeProduct({ productId, variants, productOptions, 
 
   if (stockNumber < 1) {
     return (
-      <div className="flex items-center gap-2 bg-red-50 border border-red-100 rounded-2xl px-4 py-3">
-        <span className="text-red-400 text-lg">⚠️</span>
-        <p className="text-red-500 font-medium text-sm">Out of Stock</p>
-      </div>
+      <p className="min-h-[52px] flex items-center px-4 rounded-xl bg-[#F5F2F5] font-semibold text-[#57505A]">
+        Out of stock
+      </p>
     );
   }
+
+  const choose = (name, value) => setSelectedOption((p) => ({ ...p, [name]: value }));
 
   return (
     <div className="flex flex-col gap-6">
       {productOptions.map((option) => (
-        <div key={option.name} className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-gray-700 text-sm">
-              {option.name}
-              {selectedOption[option.name] && (
-                <span className="ml-2 font-normal text-gray-400">
-                  — {selectedOption[option.name]}
-                </span>
-              )}
-            </h3>
-          </div>
+        <fieldset key={option.name}>
+          <legend className="mb-3 font-semibold text-[#17131A]">
+            {option.name}
+            {selectedOption[option.name] && (
+              <span className="ml-2 font-normal text-[#57505A]">{selectedOption[option.name]}</span>
+            )}
+          </legend>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2.5">
             {option.choices.map((choice) => {
-              const disabled = !isVariantInStock({
-                ...selectedOption,
-                [option.name]: choice.description,
-              });
+              const disabled = !isVariantInStock({ ...selectedOption, [option.name]: choice.description });
               const selected = selectedOption[option.name] === choice.description;
 
               if (option.name === "Color") {
                 return (
                   <button
                     key={choice.description}
-                    onClick={() =>
-                      !disabled &&
-                      setSelectedOption((p) => ({ ...p, [option.name]: choice.description }))
-                    }
+                    type="button"
+                    onClick={() => !disabled && choose(option.name, choice.description)}
+                    disabled={disabled}
+                    aria-pressed={selected}
+                    aria-label={`${choice.description}${disabled ? ", out of stock" : ""}`}
                     title={choice.description}
-                    className={`relative w-10 h-10 rounded-full border-2 transition flex-shrink-0 ${
-                      selected ? "border-[#D02E64] scale-110 shadow-md" : "border-transparent hover:border-gray-300"
+                    className={`relative w-11 h-11 rounded-full border-2 p-1 transition-colors ${
+                      selected ? "border-[#17131A]" : "border-transparent hover:border-[#D8D1D9]"
                     } ${disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}`}
                   >
                     <span
-                      className="absolute inset-1 rounded-full"
+                      className="block w-full h-full rounded-full border border-black/10"
                       style={{ backgroundColor: choice.description }}
                     />
-                    {disabled && (
-                      <span className="absolute inset-0 flex items-center justify-center">
-                        <span className="w-0.5 h-8 bg-red-400 rotate-45 rounded-full absolute" />
-                      </span>
-                    )}
                   </button>
                 );
               }
@@ -85,17 +75,16 @@ export default function CustomizeProduct({ productId, variants, productOptions, 
               return (
                 <button
                   key={choice.description}
-                  onClick={() =>
-                    !disabled &&
-                    setSelectedOption((p) => ({ ...p, [option.name]: choice.description }))
-                  }
+                  type="button"
+                  onClick={() => !disabled && choose(option.name, choice.description)}
                   disabled={disabled}
-                  className={`px-4 py-2 rounded-xl border text-sm font-medium transition ${
+                  aria-pressed={selected}
+                  className={`min-h-[44px] px-4 rounded-xl border font-semibold transition-colors ${
                     selected
-                      ? "border-[#D02E64] bg-[#D02E64] text-white"
+                      ? "border-[#17131A] bg-[#17131A] text-white"
                       : disabled
-                      ? "border-gray-100 bg-gray-50 text-gray-300 cursor-not-allowed line-through"
-                      : "border-gray-200 text-gray-700 hover:border-[#D02E64] hover:text-[#D02E64]"
+                      ? "border-[#E4DEE5] text-[#B5AEB6] line-through cursor-not-allowed"
+                      : "border-[#D8D1D9] text-[#17131A] hover:border-[#17131A]"
                   }`}
                 >
                   {choice.value}
@@ -103,7 +92,7 @@ export default function CustomizeProduct({ productId, variants, productOptions, 
               );
             })}
           </div>
-        </div>
+        </fieldset>
       ))}
 
       <AddProduct

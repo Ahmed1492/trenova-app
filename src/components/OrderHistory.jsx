@@ -1,3 +1,4 @@
+import Icon from "@/components/Icon";
 import React from "react";
 import axios from "axios";
 import dayjs from "dayjs";
@@ -41,7 +42,7 @@ export default async function OrderHistory({ user }) {
   return (
     <div className="">
       <div className="flex items-center gap-2 mb-[2rem]">
-        <Image src="/order.svg" alt="" width={30} height={28} />
+        <Icon name="box" size={26} />
         <h2 className="text-2xl  font-semibold ">
           Orders ({allOrders?.length || 0} )
         </h2>
@@ -69,7 +70,7 @@ export default async function OrderHistory({ user }) {
             </Link>
 
             {/* <span>
-              <Image src="/delete-red.svg" alt="" width={20} height={19} />{" "}
+              <Icon name="trash" size={18} />{" "}
             </span> */}
           </div>
         ))}
