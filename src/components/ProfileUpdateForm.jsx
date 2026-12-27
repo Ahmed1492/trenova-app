@@ -2,12 +2,12 @@
 import React, { useState } from "react";
 import axios from "axios";
 
-export default function ProfileUpdateForm({ user }) {
+export default function ProfileUpdateForm({ user, saved }) {
   const [form, setForm] = useState({
-    username: user?.profile?.nickname || "",
-    firstname: user?.contact?.firstName || "",
-    surname: user?.contact?.lastName || "",
-    phone: user?.contact?.phones?.[0] || "",
+    username: saved?.username || user?.profile?.nickname || "",
+    firstname: saved?.firstname || user?.contact?.firstName || "",
+    surname: saved?.surname || user?.contact?.lastName || "",
+    phone: saved?.phone || user?.contact?.phones?.[0] || "",
   });
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState(null); // "success" | "error"
@@ -86,10 +86,10 @@ export default function ProfileUpdateForm({ user }) {
       </button>
 
       {status === "success" && (
-        <p className="mt-4 text-green-600 text-sm font-medium">Profile updated successfully.</p>
+        <p role="status" className="mt-4 px-4 py-3 rounded-xl bg-[#DCF5E4] text-[15px] font-semibold text-[#166534]">✓ Your profile was saved.</p>
       )}
       {status === "error" && (
-        <p className="mt-4 text-red-500 text-sm font-medium">Something went wrong. Try again.</p>
+        <p role="alert" className="mt-4 px-4 py-3 rounded-xl bg-[#FDE4E2] text-[15px] font-semibold text-[#B42318]">Your profile could not be saved. Please try again.</p>
       )}
     </form>
   );

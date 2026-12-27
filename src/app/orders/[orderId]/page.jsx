@@ -1,203 +1,146 @@
-import React from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { isValidObjectId } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { Order } from "@/lib/models";
-import Link from "next/link";
 import Orderinfo from "@/components/Orderinfo";
+import { getCurrentUserId } from "@/lib/currentMember";
+import { formatMoney, orderNumber } from "@/lib/format";
+import { PAGE, BOX, BTN, LINK } from "@/components/ui";
 
-const STATUS_STYLES = {
-  paid:        { dot: "bg-green-500",  pill: "bg-green-100 text-green-700",  label: "Paid" },
-  pending:     { dot: "bg-yellow-400", pill: "bg-yellow-100 text-yellow-700", label: "Pending" },
-  processing:  { dot: "bg-blue-500",   pill: "bg-blue-100 text-blue-700",    label: "Processing" },
-  refunded:    { dot: "bg-gray-400",   pill: "bg-gray-100 text-gray-600",    label: "Refunded" },
-  delivered:   { dot: "bg-green-500",  pill: "bg-green-100 text-green-700",  label: "Delivered" },
-  shipped:     { dot: "bg-indigo-500", pill: "bg-indigo-100 text-indigo-700",label: "Shipped" },
+export const metadata = { title: "Order details | Trenova" };
+
+const STATUS = {
+  paid: { pill: "bg-[#DCF5E4] text-[#166534]", label: "Paid" },
+  pending: { pill: "bg-[#FDF0D5] text-[#8A5300]", label: "Pending" },
+  processing: { pill: "bg-[#E3ECFD] text-[#1E40AF]", label: "Processing" },
+  refunded: { pill: "bg-[#EEECEF] text-[#57505A]", label: "Refunded" },
+  delivered: { pill: "bg-[#DCF5E4] text-[#166534]", label: "Delivered" },
+  shipped: { pill: "bg-[#E8E6FB] text-[#3730A3]", label: "Shipped" },
+  failed: { pill: "bg-[#FDE4E2] text-[#B42318]", label: "Failed" },
+  cancelled: { pill: "bg-[#FDE4E2] text-[#B42318]", label: "Cancelled" },
 };
+const STEPS = ["Order placed", "Processing", "Shipped", "Delivered"];
 
-const STEPS = ["Order Placed", "Processing", "Shipped", "Delivered"];
-
-function getStatus(key) {
-  return STATUS_STYLES[key?.toLowerCase()] || STATUS_STYLES.pending;
-}
-
-function getStepIndex(orderStatus) {
-  const s = orderStatus?.toLowerCase();
-  if (s === "delivered") return 3;
-  if (s === "shipped")   return 2;
-  if (s === "processing") return 1;
-  return 0;
-}
+const status = (key) => STATUS[key?.toLowerCase()] || STATUS.pending;
+const stepIndex = (s) => ({ delivered: 3, shipped: 2, processing: 1 })[s?.toLowerCase()] ?? 0;
 
 export default async function OrderPage({ params }) {
   const { orderId } = params;
-  let order = null;
+  const userId = await getCurrentUserId();
+  if (!userId) redirect("/login");
 
+  let order = null;
   try {
     await connectDB();
-    order = await Order.findById(orderId).lean();
+    // Only the customer who placed the order may see it (address, phone, email)
+    if (isValidObjectId(orderId)) {
+      order = await Order.findOne({ _id: orderId, receiveId: userId }).lean();
+    }
   } catch (e) {
     console.log(e);
   }
 
-  if (!order)
+  if (!order) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 text-gray-400">
-        <span className="text-6xl">📦</span>
-        <h2 className="text-xl font-bold text-gray-700">Order not found</h2>
-        <p className="text-sm">This order doesn&apos;t exist or may have been removed.</p>
-        <Link href="/profile" className="mt-2 px-5 py-2.5 bg-[#D02E64] text-white text-sm font-semibold rounded-xl hover:bg-[#b02555] transition">
-          Back to My Orders
-        </Link>
-      </div>
+      <main className={`${PAGE} min-h-[60vh] py-24 flex flex-col items-center justify-center text-center text-[#17131A]`}>
+        <h1 className="text-[36px] font-semibold tracking-[-0.04em]">Order not found</h1>
+        <p className="mt-2 mb-7 text-[#57505A]">This order doesn&apos;t exist or may have been removed.</p>
+        <Link href="/profile?tab=orders" className={BTN}>Back to my orders</Link>
+      </main>
     );
+  }
 
-  const paymentStyle = getStatus(order.paymentStatus);
-  const orderStyle   = getStatus(order.orderStatus);
-  const stepIndex    = getStepIndex(order.orderStatus);
-  const shortId      = String(order._id).slice(-8).toUpperCase();
+  const cancelled = ["cancelled", "failed", "refunded"].includes(order.orderStatus?.toLowerCase());
+  const current = stepIndex(order.orderStatus);
+  const shortId = orderNumber(order._id);
+  // Payment and delivery are separate statuses, so say which is which
+  const pills = [
+    { ...status(order.paymentStatus), label: `Payment: ${status(order.paymentStatus).label}` },
+    { ...status(order.orderStatus), label: `Order: ${status(order.orderStatus).label}` },
+  ];
+  const total = order.price ?? order.selectedItem?.reduce((s, i) => s + +i.price * i.quantity, 0) ?? 0;
+  const delivery = [
+    ["Receiver", order.receiverName],
+    ["Email", order.receiverEmail],
+    ["Phone", order.phone],
+    ["Address", order.address],
+  ];
 
   return (
-    <div className="min-h-screen bg-gray-50 py-10 px-4 md:px-[10%]">
-      <div className="max-w-5xl mx-auto">
+    <main className={`${PAGE} pt-8 pb-24 text-[#17131A]`}>
+      <nav aria-label="Breadcrumb" className="text-[15px] text-[#57505A]">
+        <ol className="flex flex-wrap items-center gap-x-2">
+          <li><Link href="/" className="underline underline-offset-2 hover:text-[#17131A]">Home</Link></li>
+          <li aria-hidden="true">/</li>
+          <li><Link href="/profile?tab=orders" className="underline underline-offset-2 hover:text-[#17131A]">My orders</Link></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" className="font-semibold text-[#17131A]">Order #{shortId}</li>
+        </ol>
+      </nav>
 
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs text-gray-400 mb-6">
-          <Link href="/" className="hover:text-[#D02E64] transition">Home</Link>
-          <span>/</span>
-          <Link href="/profile" className="hover:text-[#D02E64] transition">My Orders</Link>
-          <span>/</span>
-          <span className="text-gray-600 font-medium">#{shortId}</span>
+      <div className="mt-4 mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[36px] sm:text-[42px] font-semibold leading-tight tracking-[-0.04em]">Order #{shortId}</h1>
+          <p className="text-[17px] text-[#57505A]">
+            Placed on {new Date(order.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+          </p>
         </div>
-
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          <div>
-            <p className="text-xs text-[#D02E64] font-semibold uppercase tracking-widest mb-1">Order Details</p>
-            <h1 className="text-3xl font-extrabold text-gray-900">#{shortId}</h1>
-            <p className="text-sm text-gray-400 mt-1">
-              Placed on {new Date(order.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
-            </p>
-          </div>
-          <Link
-            href="/profile"
-            className="flex items-center gap-2 px-5 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:border-[#D02E64] hover:text-[#D02E64] transition w-max"
-          >
-            ← All Orders
-          </Link>
+        <div className="flex gap-2">
+          {pills.map((p, i) => (
+            <span key={i} className={`px-3 py-1.5 rounded-full text-sm font-bold ${p.pill}`}>{p.label}</span>
+          ))}
         </div>
+      </div>
 
-        {/* Progress tracker */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-5">
-          <h2 className="text-sm font-semibold text-gray-700 mb-6">Order Progress</h2>
-          <div className="flex items-center">
-            {STEPS.map((step, i) => {
-              const done    = i <= stepIndex;
-              const current = i === stepIndex;
-              return (
-                <React.Fragment key={step}>
-                  <div className="flex flex-col items-center gap-2 flex-shrink-0">
-                    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-all ${
-                      done
-                        ? "bg-[#D02E64] border-[#D02E64] text-white"
-                        : "bg-white border-gray-200 text-gray-300"
-                    } ${current ? "ring-4 ring-pink-100" : ""}`}>
-                      {done ? "✓" : i + 1}
-                    </div>
-                    <span className={`text-xs font-medium text-center leading-tight max-w-[60px] ${done ? "text-gray-700" : "text-gray-300"}`}>
-                      {step}
-                    </span>
-                  </div>
-                  {i < STEPS.length - 1 && (
-                    <div className={`flex-1 h-0.5 mx-1 mb-5 rounded-full transition-all ${i < stepIndex ? "bg-[#D02E64]" : "bg-gray-100"}`} />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="flex flex-col lg:flex-row gap-5">
-          {/* LEFT */}
-          <div className="flex-1 flex flex-col gap-5">
-
-            {/* Status badges */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <h2 className="text-sm font-semibold text-gray-700 mb-4">Status</h2>
-              <div className="flex flex-wrap gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs text-gray-400 uppercase tracking-wide">Payment</span>
-                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full ${paymentStyle.pill}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${paymentStyle.dot}`} />
-                    {paymentStyle.label}
-                  </span>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs text-gray-400 uppercase tracking-wide">Fulfillment</span>
-                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full ${orderStyle.pill}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${orderStyle.dot}`} />
-                    {orderStyle.label}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Delivery info */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <h2 className="text-sm font-semibold text-gray-700 mb-4">Delivery Information</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {[
-                  { icon: "👤", label: "Receiver",  value: order.receiverName },
-                  { icon: "📧", label: "Email",     value: order.receiverEmail },
-                  { icon: "📞", label: "Phone",     value: order.phone },
-                  { icon: "📍", label: "Address",   value: order.address },
-                ].map(({ icon, label, value }) => (
-                  <div key={label} className="flex items-start gap-3 bg-gray-50 rounded-xl p-3">
-                    <span className="text-lg flex-shrink-0">{icon}</span>
-                    <div className="min-w-0">
-                      <p className="text-xs text-gray-400">{label}</p>
-                      <p className="text-sm font-medium text-gray-800 truncate">{value || "—"}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Total */}
-            <div className="bg-gradient-to-r from-[#D02E64] to-[#a0204a] rounded-2xl p-6 flex items-center justify-between text-white">
-              <div>
-                <p className="text-pink-200 text-xs font-medium mb-1">Total Paid</p>
-                <p className="text-3xl font-extrabold">${order.price?.toFixed(2)}</p>
-              </div>
-              <span className="text-5xl opacity-20">💳</span>
-            </div>
-
-            {/* Help */}
-            <Link
-              href="/contact"
-              className="flex items-center gap-3 bg-white rounded-2xl border border-gray-100 shadow-sm p-4 hover:border-[#D02E64] transition group"
-            >
-              <span className="w-10 h-10 rounded-xl bg-pink-50 flex items-center justify-center text-xl flex-shrink-0">💬</span>
-              <div>
-                <p className="text-sm font-semibold text-gray-800 group-hover:text-[#D02E64] transition">Have a problem?</p>
-                <p className="text-xs text-gray-400">Contact our support team</p>
-              </div>
-              <span className="ml-auto text-gray-300 group-hover:text-[#D02E64] transition">→</span>
-            </Link>
-          </div>
-
-          {/* RIGHT — Items */}
-          <div className="w-full lg:w-80">
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sticky top-24">
-              <h2 className="text-sm font-semibold text-gray-700 mb-5">
-                Items
-                <span className="ml-2 text-xs font-normal text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
-                  {order.selectedItem?.length || 0}
+      <section className={BOX} aria-labelledby="progress">
+        <h2 id="progress" className="mb-5 text-[22px] font-semibold tracking-[-0.04em]">Order progress</h2>
+        {cancelled ? (
+          <p className="text-[#57505A]">This order was {status(order.orderStatus).label.toLowerCase()}.</p>
+        ) : (
+          <ol className="grid grid-cols-4 gap-2.5">
+            {STEPS.map((label, i) => (
+              <li key={label} aria-current={i === current ? "step" : undefined}>
+                <span className={`block h-1.5 rounded-full mb-2.5 ${i <= current ? "bg-[#D02E64]" : "bg-[#E4DEE5]"}`} />
+                <span className={`text-[14px] sm:text-[16px] ${i === current ? "font-bold" : ""} ${i <= current ? "" : "text-[#57505A]"}`}>
+                  {label}
                 </span>
-              </h2>
-              <Orderinfo orderDetails={order} />
-            </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <div className="pt-5 grid lg:grid-cols-[3fr_2fr] gap-5 items-start">
+        <section className={BOX} aria-labelledby="items">
+          <h2 id="items" className="mb-3 text-[22px] font-semibold tracking-[-0.04em]">
+            Items <span className="text-[16px] font-medium text-[#57505A]">({order.selectedItem?.length || 0})</span>
+          </h2>
+          <Orderinfo orderDetails={order} />
+          <div className="pt-4 flex items-baseline justify-between">
+            <span>{order.paymentStatus === "paid" ? "Total paid" : "Order total"}</span>
+            <span className="text-[24px] font-extrabold">{formatMoney(total)}</span>
+          </div>
+        </section>
+
+        <div className="flex flex-col gap-5">
+          <section className={BOX} aria-labelledby="delivery">
+            <h2 id="delivery" className="mb-4 text-[22px] font-semibold tracking-[-0.04em]">Delivery information</h2>
+            <dl className="flex flex-col gap-4">
+              {delivery.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-sm font-semibold text-[#57505A]">{label}</dt>
+                  <dd className="break-words">{value || "Not given"}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <div className={`${BOX} !py-5 flex flex-wrap items-center justify-between gap-3`}>
+            <p className="text-[17px] font-semibold">Have a problem?</p>
+            <Link href="/contact" className={LINK}>Contact our support team</Link>
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

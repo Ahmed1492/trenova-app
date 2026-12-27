@@ -1,0 +1,229 @@
+{
+  "products": [
+    {
+      "slug": "corva-leather-wallet",
+      "name": "Corva Leather Wallet",
+      "category": "accessories",
+      "price": 35,
+      "salePercent": 0,
+      "stock": 40,
+      "cost": 14,
+      "description": "A slim bifold wallet in soft, full-grain brown leather. Six card slots, a full-length note pocket and hand-finished edges keep everything in order without the bulk."
+    },
+    {
+      "slug": "atlas-minimal-watch",
+      "name": "Atlas Minimal Watch",
+      "category": "accessories",
+      "price": 89,
+      "salePercent": 15,
+      "stock": 18,
+      "cost": 38,
+      "description": "A clean 40 mm dial, slim stainless steel case and a genuine leather strap. Atlas keeps accurate quartz time and goes from desk to dinner without a second thought. Water resistant to 30 m."
+    },
+    {
+      "slug": "nomad-canvas-backpack",
+      "name": "Nomad Canvas Backpack",
+      "category": "accessories",
+      "price": 64,
+      "salePercent": 0,
+      "stock": 25,
+      "cost": 26,
+      "description": "Built from heavy waxed canvas with leather trims, Nomad fits a 15-inch laptop in its padded sleeve and still has room for a day's essentials. Padded straps keep it comfortable all day."
+    },
+    {
+      "slug": "arden-leather-belt",
+      "name": "Arden Leather Belt",
+      "category": "accessories",
+      "price": 29,
+      "salePercent": 0,
+      "stock": 50,
+      "cost": 11,
+      "description": "A 3.5 cm belt cut from a single strip of vegetable-tanned leather with a brushed metal buckle. It softens and darkens beautifully with wear."
+    },
+    {
+      "slug": "solace-silver-necklace",
+      "name": "Solace Silver Necklace",
+      "category": "accessories",
+      "price": 48,
+      "salePercent": 10,
+      "stock": 22,
+      "cost": 18,
+      "description": "A delicate sterling silver chain with a polished pendant that catches the light. Adjustable from 40 to 45 cm, and gentle on sensitive skin."
+    },
+    {
+      "slug": "frost-knit-beanie",
+      "name": "Frost Knit Beanie",
+      "category": "accessories",
+      "price": 19,
+      "salePercent": 0,
+      "stock": 60,
+      "cost": 6,
+      "description": "A soft rib-knit beanie with a fold-over cuff. Warm, breathable and stretchy enough to fit most heads comfortably through the coldest days."
+    },
+    {
+      "slug": "ember-soy-candle",
+      "name": "Ember Soy Candle",
+      "category": "home",
+      "price": 22,
+      "salePercent": 0,
+      "stock": 45,
+      "cost": 7,
+      "description": "Hand-poured soy wax in a reusable glass jar, scented with warm amber and vanilla. A cotton wick gives a clean, even burn for around 45 hours."
+    },
+    {
+      "slug": "linen-throw-pillow",
+      "name": "Linen Throw Pillow",
+      "category": "home",
+      "price": 32,
+      "salePercent": 20,
+      "stock": 30,
+      "cost": 12,
+      "description": "A 45 × 45 cm cushion in washed linen with a soft, lived-in feel. The cover zips off for washing and comes with a plump, recycled-fibre insert."
+    },
+    {
+      "slug": "halo-table-lamp",
+      "name": "Halo Table Lamp",
+      "category": "home",
+      "price": 58,
+      "salePercent": 0,
+      "stock": 15,
+      "cost": 24,
+      "description": "A modern table lamp with a warm, diffused glow. The weighted base keeps it steady, and it works with any standard E27 bulb up to 40 W."
+    },
+    {
+      "slug": "tempo-wall-clock",
+      "name": "Tempo Wall Clock",
+      "category": "home",
+      "price": 39,
+      "salePercent": 0,
+      "stock": 20,
+      "cost": 15,
+      "description": "A 30 cm wall clock with a clean, easy-to-read face and a silent sweep movement, so there's no ticking. Runs on one AA battery."
+    },
+    {
+      "slug": "terra-ceramic-planter",
+      "name": "Terra Ceramic Planter",
+      "category": "home",
+      "price": 27,
+      "salePercent": 0,
+      "stock": 35,
+      "cost": 9,
+      "description": "A matte ceramic pot with a drainage hole and matching saucer. Sized for 14 cm plants, it brings a calm, natural touch to any shelf or windowsill."
+    },
+    {
+      "slug": "cloudstep-white-sneakers",
+      "name": "Cloudstep White Sneakers",
+      "category": "shose",
+      "price": 75,
+      "salePercent": 0,
+      "stock": 28,
+      "cost": 30,
+      "description": "Clean, low-top white sneakers with a cushioned insole and a flexible rubber sole. Easy to pair with jeans, chinos or a summer dress."
+    },
+    {
+      "slug": "stride-running-shoes",
+      "name": "Stride Running Shoes",
+      "category": "shose",
+      "price": 95,
+      "salePercent": 15,
+      "stock": 24,
+      "cost": 40,
+      "description": "Lightweight running shoes with a breathable mesh upper and responsive foam midsole. Built for daily miles, from easy jogs to tempo runs."
+    },
+    {
+      "slug": "ridge-leather-boots",
+      "name": "Ridge Leather Boots",
+      "category": "shose",
+      "price": 129,
+      "salePercent": 0,
+      "stock": 12,
+      "cost": 55,
+      "description": "Lace-up boots in rich brown leather with a grippy lug sole and a cushioned footbed. Tough enough for city winters, comfortable enough to wear all day."
+    },
+    {
+      "slug": "coast-slide-sandals",
+      "name": "Coast Slide Sandals",
+      "category": "shose",
+      "price": 25,
+      "salePercent": 0,
+      "stock": 55,
+      "cost": 8,
+      "description": "Soft, contoured slides with a wide strap and a quick-drying sole. Made for the beach, the pool and lazy weekends at home."
+    },
+    {
+      "slug": "milan-suede-loafers",
+      "name": "Milan Suede Loafers",
+      "category": "shose",
+      "price": 85,
+      "salePercent": 0,
+      "stock": 16,
+      "cost": 34,
+      "description": "Unlined suede loafers with a flexible sole that feels broken-in from the first wear. Smart enough for the office, relaxed enough for the weekend."
+    },
+    {
+      "slug": "essential-white-tee",
+      "name": "Essential White Tee",
+      "category": "t-shirts",
+      "price": 18,
+      "salePercent": 0,
+      "stock": 80,
+      "cost": 5,
+      "description": "The everyday white t-shirt, done right. Mid-weight 100% combed cotton, a neat crew neck that keeps its shape, and a regular fit."
+    },
+    {
+      "slug": "midnight-graphic-tee",
+      "name": "Midnight Classic Tee",
+      "category": "t-shirts",
+      "price": 24,
+      "salePercent": 0,
+      "stock": 45,
+      "cost": 7,
+      "description": "A deep black crew-neck tee in soft, pre-shrunk cotton. A clean, relaxed fit that works on its own or layered under a jacket."
+    },
+    {
+      "slug": "marina-striped-tee",
+      "name": "Marina Striped Tee",
+      "category": "t-shirts",
+      "price": 26,
+      "salePercent": 20,
+      "stock": 38,
+      "cost": 8,
+      "description": "A classic Breton-inspired striped tee in soft organic cotton. Timeless with jeans, shorts or layered under a jacket."
+    },
+    {
+      "slug": "drift-oversized-tee",
+      "name": "Drift Oversized Tee",
+      "category": "t-shirts",
+      "price": 28,
+      "salePercent": 0,
+      "stock": 42,
+      "cost": 9,
+      "description": "A heavyweight cotton tee with dropped shoulders and a roomy, oversized cut. Laid-back and structured at the same time."
+    },
+    {
+      "slug": "classic-pique-polo",
+      "name": "Classic Piqué Polo",
+      "category": "t-shirts",
+      "price": 34,
+      "salePercent": 0,
+      "stock": 33,
+      "cost": 12,
+      "description": "A breathable cotton piqué polo with a two-button placket and ribbed collar. A smart-casual staple that looks sharp from morning to evening."
+    }
+  ],
+  "collectionRenames": {
+    "shose": "Shoes",
+    "category1": "Sale",
+    "home": "Home"
+  },
+  "saleCollection": "category1",
+  "productTextFixes": [
+    {
+      "slug": "vetra-bag",
+      "replace": [
+        "LunaCarry Bag",
+        "Vetra Bag"
+      ]
+    }
+  ]
+}

@@ -5,8 +5,19 @@ import { currentCart } from "@wix/ecom";
 import Cookies from "js-cookie";
 import { createContext, ReactNode } from "react";
 import { members } from "@wix/members";
+import { SESSION_COOKIE, parseSession } from "@/lib/sessionCookie";
 
-const refreshToken = JSON.parse(Cookies.get("refreshToken") || "{}");
+// The cookie may not be ours: cookies are shared by every app on the same host
+// (e.g. all localhost ports), so fall back to a visitor session if it's invalid.
+const getRefreshToken = () => {
+  try {
+    return parseSession(Cookies.get(SESSION_COOKIE)) || {};
+  } catch {
+    return {};
+  }
+};
+
+const refreshToken = getRefreshToken();
 
 const wixClient = createClient({
   modules: {

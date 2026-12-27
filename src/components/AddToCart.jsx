@@ -8,41 +8,48 @@ export default function AddToCart({
   productId,
   variantId,
   quantity = 1,
+  label,
+  className = "px-4 text-sm py-2 bg-transparent min-w-[7rem] border border-red-400 text-red-400 rounded-2xl mt-2",
 }) {
   const { addItem } = useCartStore();
   const wixClient = useWixClient();
   const isLoggedIn = wixClient.auth.loggedIn();
 
   const [isLoading, setIsLoading] = useState(false);
+  const [status, setStatus] = useState(null); // "added" | "error"
 
   const handleClick = async () => {
     setIsLoading(true);
-
+    setStatus(null);
     try {
       await addItem(wixClient, productId, variantId, quantity, isLoggedIn);
+      setStatus("added");
     } catch (err) {
-      console.error("❌ Failed to add item:", err);
+      console.error("Failed to add item:", err);
+      setStatus("error");
     } finally {
+      setTimeout(() => setStatus(null), 2000);
       setIsLoading(false);
     }
   };
 
-  if (stockNumber == 0) {
+  if (!stockNumber || stockNumber < 1) {
     return (
-      <div className="text-red-500 text-center font-medium ">
-        Product is Out Of Stock
-      </div>
+      <p className="min-h-[44px] flex items-center text-[15px] font-semibold text-[#57505A]">
+        Out of stock
+      </p>
     );
   }
   return (
     <button
       onClick={handleClick}
       disabled={isLoading}
-      className="px-4 text-sm py-2 bg-transparent min-w-[7rem] relative border border-red-400 text-red-400 rounded-2xl mt-2 flex items-center justify-center"
+      aria-label={label}
+      className={`relative flex items-center justify-center ${className}`}
     >
       {isLoading ? (
         <svg
-          className="animate-spin text-red-400 w-5 h-5"
+          className="animate-spin text-[#D02E64] w-5 h-5"
           viewBox="0 0 64 64"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
@@ -63,8 +70,12 @@ export default function AddToCart({
             className="text-red-500"
           />
         </svg>
+      ) : status === "added" ? (
+        "Added"
+      ) : status === "error" ? (
+        "Try again"
       ) : (
-        "Add to Cart"
+        "Add to cart"
       )}
     </button>
   );

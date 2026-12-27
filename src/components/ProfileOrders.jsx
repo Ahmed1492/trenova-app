@@ -1,14 +1,17 @@
 "use client";
+import Icon from "@/components/Icon";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import Link from "next/link";
 import Image from "next/image";
+import { orderNumber } from "@/lib/format";
 
 dayjs.extend(relativeTime);
 
 const STATUS_COLORS = {
+  FAILED: "bg-red-100 text-red-600",
   PAID: "bg-green-100 text-green-700",
   NOT_PAID: "bg-red-100 text-red-600",
   PENDING: "bg-yellow-100 text-yellow-700",
@@ -21,7 +24,10 @@ export default function ProfileOrders({ userId }) {
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
     axios
       .get(`/api/userOrders/${userId}`)
       .then((res) => setOrders(res?.data?.result || []))
@@ -39,7 +45,7 @@ export default function ProfileOrders({ userId }) {
   if (orders.length === 0)
     return (
       <div className="flex flex-col items-center gap-4 py-16 text-gray-400">
-        <Image src="/order.svg" alt="" width={48} height={48} className="opacity-40" />
+        <span className="text-[#A79EAB]"><Icon name="box" size={44} /></span>
         <p className="text-lg font-medium">No orders yet</p>
         <Link
           href="/list"
@@ -53,7 +59,7 @@ export default function ProfileOrders({ userId }) {
   return (
     <div>
       <div className="flex items-center gap-2 mb-6">
-        <Image src="/order.svg" alt="" width={22} height={22} />
+        <Icon name="box" size={20} />
         <h2 className="text-xl font-semibold text-gray-800">
           Orders <span className="text-gray-400 font-normal text-base">({orders.length})</span>
         </h2>
@@ -72,7 +78,7 @@ export default function ProfileOrders({ userId }) {
             >
               <div className="flex flex-col gap-0.5">
                 <span className="text-sm font-mono text-gray-500">
-                  #{order._id.slice(0, 8)}...
+                  #{orderNumber(order._id)}
                 </span>
                 <span className="text-xs text-gray-400">{dayjs(order.createdAt).fromNow()}</span>
               </div>
@@ -98,7 +104,7 @@ function OrdersSkeleton() {
   return (
     <div className="flex flex-col gap-3 animate-pulse">
       {[...Array(4)].map((_, i) => (
-        <div key={i} className="h-16 bg-gray-100 rounded-xl" />
+        <div key={i} className="h-16 bg-[#ECE9EC] rounded-xl" />
       ))}
     </div>
   );

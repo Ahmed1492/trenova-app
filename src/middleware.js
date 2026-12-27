@@ -1,89 +1,41 @@
-// middleware.js
 import { NextResponse } from "next/server";
+import { SESSION_COOKIE, parseSession } from "@/lib/sessionCookie";
 
-export function middleware(request) {
-  return NextResponse.next();
+// Give every visitor a Wix visitor session stored in the session cookie.
+// Without it the browser created a new anonymous session on each page load,
+// so a guest's cart was lost on refresh.
+export async function middleware(request) {
+  // Keep a valid session; replace a missing or unreadable one
+  if (parseSession(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
 
-  const token = request.cookies.get("refreshToken");
-  const isLoggedIn = !!token;
-  const pathname = request.nextUrl.pathname;
+  try {
+    const res = await fetch("https://www.wixapis.com/oauth2/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        clientId: process.env.NEXT_PUBLIC_WIX_CLIENT_ID,
+        grantType: "anonymous",
+      }),
+    });
+    if (!res.ok) return NextResponse.next();
+    const { refresh_token } = await res.json();
+    const value = JSON.stringify({ value: refresh_token, role: "visitor" });
 
-  // Allow public routes without token
-  if (pathname === "/login" || pathname.startsWith("/public")) {
-    if (pathname === "/login" && isLoggedIn) {
-      // Redirect logged-in user away from login
-      return NextResponse.redirect(new URL("/", request.url));
-    }
+    // Make the cookie visible to this request's server components too
+    request.cookies.set(SESSION_COOKIE, value);
+    const response = NextResponse.next({ request: { headers: request.headers } });
+    response.cookies.set(SESSION_COOKIE, value, {
+      maxAge: 60 * 60 * 24 * 30,
+      path: "/",
+      sameSite: "lax",
+    });
+    return response;
+  } catch {
     return NextResponse.next();
   }
-
-  // For any other routes, check if logged in
-  if (!isLoggedIn) {
-    return NextResponse.redirect(new URL("/login", request.url));
-  }
-
-  // Logged-in users can access everything else
-  return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"], // Match all except Next.js assets
+  // Pages only: skip API routes, Next.js assets and files with an extension
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
 };
-
-
-// ----------------------------------------
-
-
-// middleware.js
-// import { createClient, OAuthStrategy } from "@wix/sdk";
-// import { NextResponse } from "next/server";
-
-
-/*
-- You must use request.cookies here because you're on the server and have no access
-  to browser APIs like document.cookie or js-cookie
-*/
-
-// export async function middleware(request) {
-//   const token = request.cookies.get("refreshToken");
-//   const isLoggedIn = !!token;
-//   const pathname = request.nextUrl.pathname;
-
-//   // Allow public routes
-//   if (pathname === "/login" || pathname.startsWith("/public")) {
-//     if (pathname === "/login" && isLoggedIn) {
-//       // Redirect logged-in user away from login page
-//       return NextResponse.redirect(new URL("/", request.url));
-//     }
-//     return NextResponse.next();
-//   }
-
-//   // If token already exists, let the request continue
-//   if (isLoggedIn) {
-//     return NextResponse.next();
-//   }
-
-//   // If no token, generate one
-//   const wixClient = createClient({
-//     auth: OAuthStrategy({
-//       clientId: process.env.NEXT_PUBLIC_WIX_CLIENT_ID,
-//     }),
-//   });
-
-//   const tokens = await wixClient.auth.generateVisitorTokens();
-
-//   // Create a response object
-//   const res = NextResponse.next();
-
-//   // Set refreshToken cookie on the response
-//   res.cookies.set("refreshToken", JSON.stringify(tokens.refreshToken), {
-//     maxAge: 60 * 60 * 24 * 30, // 30 days
-//   });
-
-//   return res;
-// }
-
-// // Match all routes except static files and favicon
-// export const config = {
-//   matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
-// };

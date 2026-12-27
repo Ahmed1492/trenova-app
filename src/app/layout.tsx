@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter_Tight } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { WixClientContextProvider } from "@/context/wixContext";
-const inter = Inter({ subsets: ["latin"] });
+const interTight = Inter_Tight({ subsets: ["latin"] });
 // import {wixClientContextProvider} from "../context/wixContext"
 export const metadata: Metadata = {
   title: "Trenova — Shop the Latest Trends",
@@ -18,7 +18,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={inter.className}>
+      <body className={`${interTight.className} bg-[#F5F3F4] text-[#17131A] antialiased`}>
         <WixClientContextProvider>
           <Navbar />
           {children}

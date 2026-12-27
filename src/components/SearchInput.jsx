@@ -1,6 +1,6 @@
 "use client";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
+import Icon from "@/components/Icon";
 
 export default function SearchInput() {
   const router = useRouter();
@@ -9,23 +9,24 @@ export default function SearchInput() {
     const formData = new FormData(e.currentTarget);
     const name = formData.get("name");
     if (name) {
-      router.push(`/list?name=${name}`);
+      router.push(`/list?name=${encodeURIComponent(name)}`);
     }
   };
   return (
     <form
       onSubmit={handleSearch}
-      className="bg-gray-100 flex justify-between items-center  md:w-3/4 lg:w-4/5 xl:w-3/5 p-2 rounded-md"
+      className="flex items-center h-10 w-28 lg:w-48 pl-1 pr-2 rounded-xl bg-white border border-[#E6E1E6] text-[#625A65] focus-within:ring-2 focus-within:ring-[#D02E64]"
     >
+      <button aria-label="Search" className="w-9 h-10 flex items-center justify-center flex-shrink-0">
+        <Icon name="search" size={18} />
+      </button>
       <input
         type="text"
         name="name"
-        placeholder="Search..."
-        className="bg-transparent border-none outline-none"
+        aria-label="Search products"
+        placeholder="Search"
+        className="w-full min-w-0 bg-transparent border-none outline-none text-[15px] text-[#17131A] placeholder:text-[#625A65]"
       />
-      <button>
-        <Image src="/search.png" alt="" width={16} height={16} />
-      </button>
     </form>
   );
 }

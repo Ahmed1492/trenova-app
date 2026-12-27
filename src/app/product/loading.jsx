@@ -1,9 +1,5 @@
-import React from "react";
-import SkeletonSingelPage from "../../components/SkeletonSingelPage";
-export default function loading() {
-  return (
-    <div>
-      <SkeletonSingelPage />
-    </div>
-  );
+import { ProductPageSkeleton } from "@/components/Skeletons";
+
+export default function Loading() {
+  return <ProductPageSkeleton />;
 }

@@ -51,7 +51,7 @@ export default function UpdateUser({ user }) {
         // onSubmit={handleSubmit}
         className="flex flex-col gap-2 mt-24  m-auto  "
       >
-        <h1 className="font-extrabold text-2xl">Profile</h1>
+        <h1 className="font-semibold text-2xl">Profile</h1>
 
         <input
           name="id"

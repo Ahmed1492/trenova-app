@@ -1,11 +1,13 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import ProfileUpdateForm from "@/components/ProfileUpdateForm";
 import ProfileOrders from "@/components/ProfileOrders";
 import Image from "next/image";
 
-export default function ProfileClient({ user }) {
-  const [activeTab, setActiveTab] = useState("profile");
+export default function ProfileClient({ user, saved, initialTab = "profile" }) {
+  const [activeTab, setActiveTab] = useState(initialTab);
+  // "My Orders" in the menu links to ?tab=orders, also while already on /profile
+  useEffect(() => setActiveTab(initialTab), [initialTab]);
 
   const nickname = user?.profile?.nickname || user?.loginEmail || "User";
   const initials = nickname.slice(0, 2).toUpperCase();
@@ -22,7 +24,7 @@ export default function ProfileClient({ user }) {
             {initials}
           </div>
           <div className="mb-2">
-            <h1 className="text-2xl font-bold text-white">{nickname}</h1>
+            <h1 className="text-2xl font-semibold text-white">{nickname}</h1>
             <p className="text-gray-500 text-sm">{user?.loginEmail}</p>
           </div>
         </div>
@@ -47,9 +49,9 @@ export default function ProfileClient({ user }) {
         {/* Tab Content */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
           {activeTab === "profile" ? (
-            <ProfileUpdateForm user={user} />
+            <ProfileUpdateForm user={user} saved={saved} />
           ) : (
-            <ProfileOrders userId={user?.contactId || user?._id} />
+            <ProfileOrders userId={user?.contactId} />
           )}
         </div>
       </div>
